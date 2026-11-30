@@ -3,6 +3,7 @@
 #include "giao_dien.h"
 #include "cau_hinh.h"
 #include "man_cho.h"
+#include "man_app.h"
 #include <lvgl.h>
 
 LV_FONT_DECLARE(font_vn_14);
@@ -211,6 +212,9 @@ static void keo_am(lv_event_t *e) {
 }
 static void mo_cd(lv_event_t *) { lv_screen_load(man_cd); }
 static void ve_chinh(lv_event_t *) { lv_screen_load(man_chinh); }
+static void mo_quy(lv_event_t *) { ma_mo("quy", "Quỹ", true); }
+static void mo_don(lv_event_t *) { ma_mo("don-hang", "Đơn hàng", false); }
+static void mo_hoa_don(lv_event_t *) { ma_mo("hoa-don", "Hoá đơn", false); }
 static void sap_co(lv_event_t *e) {
   char b[48];
   snprintf(b, sizeof b, "%s: sắp có", (const char *)lv_event_get_user_data(e));
@@ -316,10 +320,10 @@ void gd_tao() {
 
   o_app(0, &app_den_52, "Đèn", sap_co);
   o_app(1, &app_cai_dat_52, "Cài đặt", mo_cd);
-  o_app(2, &app_quy_52, "Quỹ", sap_co);
+  o_app(2, &app_quy_52, "Quỹ", mo_quy);
   o_app(3, &app_lich_52, "Lịch", sap_co);
-  o_app(4, &app_don_hang_52, "Đơn hàng", sap_co);
-  o_app(5, &app_hoa_don_52, "Hoá đơn", sap_co);
+  o_app(4, &app_don_hang_52, "Đơn hàng", mo_don);
+  o_app(5, &app_hoa_don_52, "Hoá đơn", mo_hoa_don);
   o_app(6, &app_thoi_tiet_52, "Thời tiết", bam_cho);
   o_app(7, &app_chup_man_52, "Chụp màn", mo_chup);
 
@@ -489,7 +493,7 @@ static void dem_tong(void *o, int32_t v) {
 
 void gd_cap_nhat(const TrangThai &tt, int moi_idx) {
   lv_obj_t *dang = lv_screen_active();
-  if (dang != man_chinh && dang != man_cd && !mc_dang_mo()) lv_screen_load(man_chinh);   // màn chờ/Cài đặt: ở yên
+  if (dang != man_chinh && dang != man_cd && !mc_dang_mo() && !ma_dang_mo()) lv_screen_load(man_chinh);   // màn chờ/Cài đặt/app: ở yên
   lv_label_set_text(l_gio, tt.bay_gio.c_str());
   lv_label_set_text(l_tong, tien(tt.tong_hom_nay).c_str());
   String sl = String(tt.so_luot) + " lượt";

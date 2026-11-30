@@ -8,7 +8,6 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 ### Việc cần làm
 - **Đèn Yeelight 1S** (app Đèn): bật LAN Control, nối khi ở Studio; điều khiển qua LAN (TCP 55443), không cần token.
 - **Lịch** (app Lịch): Notion Calendar — meeting/task/project. Bo không giữ token Notion → sidebot đọc rồi trả JSON rút gọn.
-- **Quỹ / Đơn hàng / Hoá đơn**: hiện mới là thông báo "sắp có"; cần chốt mỗi app hiện gì (lấy từ sidebot).
 - **Màn chờ tự thiết kế kiểu Widgy**: layout JSON (lớp + nguồn dữ liệu) do sidebot phục vụ, bo vẽ bằng LVGL; bước 1 đọc JSON viết tay, bước 2 (2.1) trình sửa trên web xem trước 480×320.
 - **Tự cập nhật thử lại**: lần hỏi bản mới lỗi mạng thì thử lại sau vài phút thay vì chờ 6 giờ.
 - **Cảm biến nhiệt độ/độ ẩm + máy hút ẩm** (ý tưởng 01/12, chưa chốt mua): SHT40 qua cổng I2C (cáp 4 chân kèm hộp), hiện ở màn chờ, nhắc khi >70%; máy hút ẩm Studio không có Wi-Fi → ổ cắm thông minh Wi-Fi (chỉ được nếu máy tự chạy lại khi có điện — cần thử rút/cắm) hoặc mắt hồng ngoại.
@@ -17,11 +16,17 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 
 ### Chờ kiểm trên máy thật
 - 2.0.4: nền xám nhạt + tổng đếm lên khi có tiền về đã đủ nổi chưa; icon HomeKit trên màn thật.
+- 2.1.0: app Quỹ (cần đặt `MAN_HINH_PIN` 4 số trên Render trước) — số dư từng quỹ khớp cột `Số dư` của DC_Funds; app Đơn hàng / Hoá đơn khớp Notion; cuộn danh sách bằng tay có mượt không.
 
 ### Ghi chú kỹ thuật (đừng đổi)
 - Đường dẫn `/man-hinh/tien-ve` + header `X-Man-Hinh-Token` (sidebot) và ngăn NVS `manhinh` giữ tên cũ có chủ ý: đổi thì bo mất kết nối / quên cài đặt.
 - Bấm "Huỷ, giữ Wi-Fi cũ" ở màn cài Wi-Fi = khởi động lại có chủ ý (tắt Wi-Fi riêng deskbot-XXXX).
 - Task mạng chạy CPU1 (watchdog chỉ canh IDLE0); bộ đệm LVGL nằm PSRAM (Mbed TLS cần RAM trong).
+- App Quỹ/Đơn hàng/Hoá đơn hỏi `/man-hinh/app/<ten>` bằng CHÍNH task + kết nối TLS của tiền về (không mở phiên TLS thứ hai); dữ liệu app là mảng char trong PSRAM, JsonDocument cấp phát PSRAM. Mã PIN Quỹ chỉ kiểm ở sidebot (repo công khai), bo không lưu mã: rời app hoặc 2 phút không chạm là quên.
+
+## [2.1.0] — 01/12/2026
+
+- **app Quỹ / Đơn hàng / Hoá đơn** (trước báo "sắp có"). Một màn danh sách chung vẽ từ JSON sidebot `GET /man-hinh/app/<ten>` (sidebot #311): đầu màn "‹ Màn chính" + tiêu đề + "Cập nhật hh:mm", thẻ trắng ≤4 ô số liệu, thẻ danh sách cuộn (dòng 40 px: chính/phụ trái, số tiền/trạng thái màu phải). App mở thì hỏi lại 30 giây/lần; 2 phút không chạm thì về màn chính. Quỹ có **màn khoá mã 4 số** (bàn phím bên phải), mã gửi kèm header `X-Man-Hinh-Pin`, sidebot kiểm (sai 5 lần khoá 5 phút). Font tiêu đề 26 px nay đủ chữ Việt (`font_td_26b`, Inter Bold). Ảnh xem trước: project files `man-hinh-tien-ve/deskbot-2.1.0-app-quy-don-hoa-don.png`.
 
 ## [2.0.4] — 01/12/2026
 
