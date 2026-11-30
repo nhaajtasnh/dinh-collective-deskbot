@@ -15,6 +15,22 @@
 #include "giao_dien.h"
 #include "chup_man.h"
 #include "cap_nhat.h"
+#include "esp_system.h"
+#include "esp_heap_caps.h"
+
+// Bắt tay TLS (kiểm chứng chỉ bằng bộ CA đầy đủ) + HTTPUpdate chạy trong loop(): 8 KB mặc định
+// là sát nút. 1.8 có lần bấm "Cập nhật" xong bo tự khởi động lại; nghi tràn stack.
+SET_LOOP_TASK_STACK_SIZE(16 * 1024);
+
+// Lý do lần khởi động này — hiện ở dòng "Cập nhật" để biết bo vừa crash hay chỉ mất điện.
+static const char *ly_do_khoi_dong() {
+  switch (esp_reset_reason()) {
+    case ESP_RST_PANIC: return "vừa crash (panic)";
+    case ESP_RST_INT_WDT: case ESP_RST_TASK_WDT: case ESP_RST_WDT: return "vừa treo (watchdog)";
+    case ESP_RST_BROWNOUT: return "vừa sụt nguồn";
+    default: return nullptr;
+  }
+}
 
 static lv_display_t *disp;
 static uint8_t *buf1, *buf2, *buf_xoay;
@@ -109,6 +125,7 @@ static void vao_wifi() {
 }
 
 static String trang_thai_cn;          // dòng "Cập nhật: …" trên bảng Thông tin
+static String ghi_chu_kd;             // "lần trước bo vừa crash…" — giữ tới lần khởi động sau
 static TrangThai tt_cuoi;              // để vẽ lại màn chính nếu cập nhật hỏng
 static bool co_tt = false;
 static void cap_nhat_thong_tin();
@@ -116,6 +133,8 @@ static void cap_nhat_thong_tin();
 // Hỏi bản mới; có thì cài luôn (bo tự khởi động lại, đồng bộ lại không kêu).
 static void kiem_tra_cap_nhat() {
   int so = 0;
+  Serial.printf("[cap-nhat] hỏi; RAM trong %u, stack loop còn %u\n",
+                heap_caps_get_free_size(MALLOC_CAP_INTERNAL), uxTaskGetStackHighWaterMark(nullptr));
   KetQuaCapNhat r = cap_nhat_kiem_tra(so);
   if (r == CN_MOI_NHAT) trang_thai_cn = "bản mới nhất";
   else if (r == CN_LOI) trang_thai_cn = String(cap_nhat_loi());
@@ -144,7 +163,7 @@ static void cap_nhat_thong_tin() {
   t.chup = chup_man_link();
   t.chup_ngan = "dinh-man-hinh.local";
   t.chup_ma = chup_man_ma();
-  t.cap_nhat = trang_thai_cn;
+  t.cap_nhat = ghi_chu_kd.isEmpty() ? trang_thai_cn : trang_thai_cn + " · " + ghi_chu_kd;
   gd_dat_thong_tin(t);
 }
 
@@ -158,6 +177,7 @@ static void chinh_do_sang(const String &hhmm) {
 // ── Chạy ────────────────────────────────────────────────────────────────────
 void setup() {
   Serial.begin(115200);
+  if (const char *ld = ly_do_khoi_dong()) ghi_chu_kd = String("lần trước bo ") + ld;
   cai_dat_doc();
   Wire.begin(I2C_SDA, I2C_SCL, 100000);   // 100 kHz như driver cảm ứng Sitronix
 

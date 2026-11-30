@@ -30,6 +30,9 @@ thì bo vẫn chạy bản cũ; nạp qua USB vẫn luôn dùng được.
 
 ## Lịch sử
 
+- **1.9 (30/11/2026):** stack của loop() 8 → 16 KB (1.8 có lần bấm "Cập nhật" xong tự khởi động
+  lại). Dòng "Cập nhật" trên bảng Thông tin báo nếu lần khởi động trước là do crash/treo/sụt nguồn.
+  Bản đầu tiên tới bo qua mạng.
 - **1.8 (30/11/2026):** sửa tiếp tự cập nhật: 1.6 báo TLS -141 = Mbed TLS hết RAM trong (nó chỉ cấp
   phát ở RAM trong, mà 3 bộ đệm màn chiếm ~115 KB). Hai bộ đệm vẽ của LVGL chuyển sang PSRAM, hỏi
   tiền về và tải bản mới không mở TLS cùng lúc. Lỗi cập nhật ghi kèm RAM trong còn trống. Bo 1.6
