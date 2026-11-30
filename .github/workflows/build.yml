@@ -1,0 +1,62 @@
+# Build firmware mỗi lần đẩy lên main. Nếu FW_SO trong src/cau_hinh.h là số mới (chưa có
+# Release v<PHIEN_BAN>), đăng Release kèm firmware.bin + phien-ban.txt — các màn đang chạy
+# sẽ tự thấy và tự cập nhật (src/cap_nhat.cpp). Đẩy code mà không tăng FW_SO thì chỉ build
+# để kiểm tra, không màn nào bị đổi.
+name: Build & release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ hashFiles('platformio.ini') }}
+
+      - name: Cài PlatformIO
+        run: pip install --upgrade platformio
+
+      - name: Đọc phiên bản
+        id: ver
+        run: |
+          SO=$(grep -E '^#define FW_SO' src/cau_hinh.h | awk '{print $3}')
+          PB=$(grep -E '^#define PHIEN_BAN' src/cau_hinh.h | sed -E 's/.*"(.*)".*/\1/')
+          MONG=$((SO / 10)).$((SO % 10))
+          if [ "$PB" != "$MONG" ]; then
+            echo "::error::PHIEN_BAN ($PB) phải khớp FW_SO ($SO → $MONG) trong src/cau_hinh.h"; exit 1
+          fi
+          echo "so=$SO" >> "$GITHUB_OUTPUT"
+          echo "pb=$PB" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        run: pio run -e es3c35p
+
+      - name: Đăng Release (chỉ khi là phiên bản mới, trên main)
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v${{ steps.ver.outputs.pb }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Đã có $TAG — không đăng lại (muốn màn cập nhật thì tăng FW_SO)."; exit 0
+          fi
+          mkdir dist
+          cp .pio/build/es3c35p/firmware.bin dist/firmware.bin
+          echo "${{ steps.ver.outputs.so }}" > dist/phien-ban.txt
+          gh release create "$TAG" dist/firmware.bin dist/phien-ban.txt \
+            --title "Màn tiền về $TAG" --notes "Commit ${GITHUB_SHA::7}. Các màn tự cập nhật trong vòng 6 giờ, hoặc bấm Cập nhật ở bảng Thông tin." --latest

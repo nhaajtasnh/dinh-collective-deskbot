@@ -1,0 +1,281 @@
+// Màn hình báo tiền về ở Studio — Đình Collective (30/11/2026).
+// Bo ES3C35P (ESP32-S3) hỏi server `/man-hinh/tien-ve` vài giây một lần, hiện
+// tổng tiền vào hôm nay + các khoản mới nhất, kêu "ting ting" khi có tiền khách.
+#include <Arduino.h>
+#include <WiFi.h>
+#include <Wire.h>
+#include <lvgl.h>
+#include <Preferences.h>
+#include "cau_hinh.h"
+#include "cai_dat.h"
+#include "man_hinh_lcd.h"
+#include "cam_ung.h"
+#include "am_thanh.h"
+#include "tien_ve.h"
+#include "giao_dien.h"
+#include "chup_man.h"
+#include "cap_nhat.h"
+
+static lv_display_t *disp;
+static uint8_t *buf1, *buf2, *buf_xoay;
+static const uint32_t BUF_BYTES = UI_W * 40 * 2;
+
+static bool dang_cai_dat = false;
+static String phien_cu;
+static uint32_t seq_cu = 0;
+static uint32_t bat_dau_wifi = 0;
+
+// ── Nối LVGL với màn ────────────────────────────────────────────────────────
+static void ve_xong() { if (disp) lv_display_flush_ready(disp); }
+
+static void flush(lv_display_t *d, const lv_area_t *a, uint8_t *px) {
+  lv_area_t vung = *a;
+  lv_display_rotation_t rot = lv_display_get_rotation(d);
+  if (rot != LV_DISPLAY_ROTATION_0) {
+    lv_color_format_t cf = lv_display_get_color_format(d);
+    int32_t w = lv_area_get_width(&vung), h = lv_area_get_height(&vung);
+    uint32_t s_src = lv_draw_buf_width_to_stride(w, cf);
+    uint32_t s_dst = lv_draw_buf_width_to_stride(
+        (rot == LV_DISPLAY_ROTATION_180) ? w : h, cf);
+    lv_draw_sw_rotate(px, buf_xoay, w, h, s_src, s_dst, rot, cf);
+    lv_display_rotate_area(d, &vung);
+    px = buf_xoay;
+  }
+  lv_draw_sw_rgb565_swap(px, lv_area_get_size(&vung));
+  lcd_ve(vung.x1, vung.y1, vung.x2, vung.y2, px);
+}
+
+// Cửa sổ vẽ bắt đầu ở bội số của 4 và rộng bội số của 4 (các màn QSPI đời này
+// hay đòi; bản đầu chỉ làm tròn 2 và màn lên sọc).
+static void lam_tron(lv_event_t *e) {
+  lv_area_t *a = (lv_area_t *)lv_event_get_param(e);
+  a->x1 &= ~3; a->y1 &= ~3;
+  a->x2 |= 3;  a->y2 |= 3;
+}
+
+static void doc_cham(lv_indev_t *, lv_indev_data_t *data) {
+  int16_t x, y;
+  if (cam_ung_doc(x, y)) {
+    data->point.x = x;
+    data->point.y = y;
+    data->state = LV_INDEV_STATE_PRESSED;
+  } else {
+    data->state = LV_INDEV_STATE_RELEASED;
+  }
+}
+
+// 90° hay 270° tuỳ chiều bo nằm trong vỏ; nút "Xoay màn 180°" đổi qua lại.
+static lv_display_rotation_t xoay_hien_tai() {
+  Preferences p; p.begin("manhinh", true);
+  bool lat = p.getBool("lat", false); p.end();
+  return lat ? LV_DISPLAY_ROTATION_270 : LV_DISPLAY_ROTATION_90;
+}
+
+static void khoi_dong_lvgl() {
+  lv_init();
+  lv_tick_set_cb([]() -> uint32_t { return millis(); });
+  disp = lv_display_create(LCD_W, LCD_H);
+  buf1 = (uint8_t *)heap_caps_malloc(BUF_BYTES, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL);
+  buf2 = (uint8_t *)heap_caps_malloc(BUF_BYTES, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL);
+  buf_xoay = (uint8_t *)heap_caps_malloc(BUF_BYTES, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL);
+  lv_display_set_buffers(disp, buf1, buf2, BUF_BYTES, LV_DISPLAY_RENDER_MODE_PARTIAL);
+  lv_display_set_flush_cb(disp, flush);
+  lv_display_add_event_cb(disp, lam_tron, LV_EVENT_INVALIDATE_AREA, nullptr);
+  lv_display_set_rotation(disp, xoay_hien_tai());
+  lv_indev_t *in = lv_indev_create();
+  lv_indev_set_type(in, LV_INDEV_TYPE_POINTER);
+  lv_indev_set_read_cb(in, doc_cham);
+}
+
+// ── Wi-Fi ────────────────────────────────────────────────────────────────────
+static void mo_cai_dat(const char *ly_do) {
+  String ten, mk;
+  chup_man_tat();
+  WiFi.disconnect(true);
+  cong_cai_dat_mo(ten, mk);
+  gd_cai_dat(ten, mk, ly_do);
+  dang_cai_dat = true;
+}
+
+static void vao_wifi() {
+  WiFi.mode(WIFI_STA);
+  WiFi.setHostname("dinh-man-hinh");
+  WiFi.setAutoReconnect(true);
+  WiFi.begin(cai_dat.wifi_ten.c_str(), cai_dat.wifi_mk.c_str());
+  bat_dau_wifi = millis();
+  gd_dang_ket_noi(cai_dat.wifi_ten);
+}
+
+static String trang_thai_cn;          // dòng "Cập nhật: …" trên bảng Thông tin
+static TrangThai tt_cuoi;              // để vẽ lại màn chính nếu cập nhật hỏng
+static bool co_tt = false;
+static void cap_nhat_thong_tin();
+
+// Hỏi bản mới; có thì cài luôn (bo tự khởi động lại, đồng bộ lại không kêu).
+static void kiem_tra_cap_nhat() {
+  int so = 0;
+  KetQuaCapNhat r = cap_nhat_kiem_tra(so);
+  if (r == CN_MOI_NHAT) trang_thai_cn = "bản mới nhất";
+  else if (r == CN_LOI) trang_thai_cn = String(cap_nhat_loi());
+  else {
+    char chu[160];
+    snprintf(chu, sizeof chu, "Lên bản %d.%d. Khoảng 1 phút, xong màn tự khởi động lại.\n\nĐừng rút điện lúc này.",
+             so / 10, so % 10);
+    gd_bao_cap_nhat("Đang cập nhật…", chu);
+    chup_man_tat();
+    cap_nhat_cai();                    // thành công thì không quay lại đây
+    trang_thai_cn = String(cap_nhat_loi());
+    chup_man_bat();
+    if (co_tt) gd_cap_nhat(tt_cuoi, -1);
+  }
+  cap_nhat_thong_tin();
+}
+
+static void cap_nhat_thong_tin() {
+  ThongTin t;
+  t.ip = WiFi.localIP().toString();
+  t.wifi = WiFi.SSID();
+  t.rssi = WiFi.RSSI();
+  t.server = cai_dat.server;
+  t.codec = am_thanh_codec();
+  t.cam_ung = cam_ung_chan();
+  t.chup = chup_man_link();
+  t.chup_ngan = "dinh-man-hinh.local";
+  t.chup_ma = chup_man_ma();
+  t.cap_nhat = trang_thai_cn;
+  gd_dat_thong_tin(t);
+}
+
+// Đêm (22:00–07:00 theo giờ server) giảm sáng.
+static void chinh_do_sang(const String &hhmm) {
+  int h = hhmm.substring(0, 2).toInt();
+  bool dem = hhmm.length() >= 2 && (h >= 22 || h < 7);
+  lcd_do_sang(dem ? 15 : cai_dat.do_sang);
+}
+
+// ── Chạy ────────────────────────────────────────────────────────────────────
+void setup() {
+  Serial.begin(115200);
+  cai_dat_doc();
+  Wire.begin(I2C_SDA, I2C_SCL, 100000);   // 100 kHz như driver cảm ứng Sitronix
+
+  // In các chip I2C thấy được — để chẩn đoán qua Serial Monitor.
+  Serial.print("[i2c]");
+  for (uint8_t a = 1; a < 127; a++) {
+    Wire.beginTransmission(a);
+    if (Wire.endTransmission() == 0) Serial.printf(" 0x%02X", a);
+  }
+  Serial.println();
+
+  if (!lcd_bat_dau(ve_xong)) Serial.println("[lcd] khởi động QSPI thất bại");
+  lcd_do_sang(cai_dat.do_sang);
+  // lcd_man_thu(2500);  // 4 dải màu thử đường truyền — đã qua trên bo thật (v1.1)
+  khoi_dong_lvgl();
+  cam_ung_bat_dau();
+  am_thanh_bat_dau();
+  gd_tao();
+  gd_dat_im_lang(cai_dat.im_lang);
+  lcd_do_sang(cai_dat.do_sang);
+  Serial.printf("[man-hinh] cảm ứng=%s âm thanh=%s\n", cam_ung_chip(), am_thanh_codec());
+
+  if (!cai_dat_du()) mo_cai_dat("Chưa có Wi-Fi hoặc token.");
+  else vao_wifi();
+  tien_ve_bat_dau();
+  am_thanh_ting(1);   // kêu thử một tiếng lúc bật
+}
+
+void loop() {
+  lv_timer_handler();
+  gd_tick();
+
+  if (dang_cai_dat) {
+    cong_cai_dat_chay();
+    if (cong_cai_dat_xong()) { delay(1500); ESP.restart(); }
+    delay(5);
+    return;
+  }
+
+  // Không vào được Wi-Fi sau 60 s → mở chế độ cài đặt (vẫn giữ Wi-Fi cũ đã lưu).
+  if (WiFi.status() != WL_CONNECTED && bat_dau_wifi && millis() - bat_dau_wifi > 60000 && phien_cu.isEmpty()) {
+    mo_cai_dat("Không vào được Wi-Fi đã lưu.");
+    return;
+  }
+  if (WiFi.status() == WL_CONNECTED) chup_man_bat();
+  chup_man_chay();
+  // Hỏi bản mới: lần đầu sau khi đã lấy được dữ liệu, rồi mỗi 6 giờ.
+  static uint32_t lan_hoi_cn = 0;
+  static bool da_hoi_cn = false;
+  if (co_tt && WiFi.status() == WL_CONNECTED &&
+      (!da_hoi_cn || millis() - lan_hoi_cn > 6UL * 3600 * 1000)) {
+    da_hoi_cn = true;
+    lan_hoi_cn = millis();
+    kiem_tra_cap_nhat();
+  }
+
+  TrangThai tt;
+  if (tien_ve_lay(tt)) {
+    int moi = -1, so_moi = 0;
+    if (tt.phien != phien_cu) {
+      // Lần đầu, hoặc server vừa khởi động lại: đồng bộ, không kêu.
+      phien_cu = tt.phien;
+    } else {
+      for (int i = tt.n - 1; i >= 0; i--) {
+        if (tt.gd[i].seq > seq_cu && !tt.gd[i].noi_bo) { so_moi++; moi = i; }
+      }
+    }
+    seq_cu = tt.moi_nhat;
+    tt_cuoi = tt; co_tt = true;
+    gd_cap_nhat(tt, moi);
+    gd_trang_thai_mang(true, "");
+    chinh_do_sang(tt.bay_gio);
+    if (so_moi && !cai_dat.im_lang) am_thanh_ting(min(so_moi, 3));
+    cap_nhat_thong_tin();
+  } else {
+    int lien_tiep = 0;
+    int loi = tien_ve_loi(&lien_tiep);
+    if (lien_tiep >= 3) {
+      const char *chu = loi == 401 ? "SAI TOKEN — đổi trong cài đặt"
+                      : loi == 503 ? "SERVER CHƯA BẬT CỬA MÀN HÌNH"
+                      : WiFi.status() != WL_CONNECTED ? "MẤT WI-FI" : "MẤT KẾT NỐI SERVER";
+      if (!phien_cu.isEmpty()) gd_trang_thai_mang(false, chu);
+      else if (WiFi.status() == WL_CONNECTED) {
+        // Chưa lấy được lần nào: báo ngay trên màn chờ, kèm cách sửa.
+        static int loi_da_bao = 1;
+        if (loi != loi_da_bao) {
+          loi_da_bao = loi;
+          String s = String("Đã vào Wi-Fi nhưng chưa lấy được dữ liệu:\n") + chu +
+                     (loi == 401 ? "\n\nChạm vào màn để mở cài đặt và nhập lại token." :
+                      loi == 503 ? "\n\nServer chưa bật cửa cho màn hình." :
+                      "\n\nServer có thể đang khởi động, màn sẽ tự thử lại.");
+          gd_bao_loi_cho(s.c_str());
+        }
+      }
+    }
+  }
+
+  switch (gd_su_kien()) {
+    case SK_DOI_TIENG:
+      cai_dat.im_lang = !cai_dat.im_lang;
+      cai_dat_luu();
+      gd_dat_im_lang(cai_dat.im_lang);
+      if (!cai_dat.im_lang) am_thanh_ting(1);
+      break;
+    case SK_XOAY: {
+      Preferences p; p.begin("manhinh", false);
+      p.putBool("lat", !p.getBool("lat", false)); p.end();
+      lv_display_set_rotation(disp, xoay_hien_tai());
+      break;
+    }
+    case SK_CAP_NHAT:
+      trang_thai_cn = "đang hỏi bản mới…";
+      cap_nhat_thong_tin();
+      lv_refr_now(nullptr);
+      kiem_tra_cap_nhat();
+      break;
+    case SK_CAI_LAI_WIFI:
+      mo_cai_dat("Đổi Wi-Fi hoặc token.");
+      break;
+    default: break;
+  }
+  delay(5);
+}

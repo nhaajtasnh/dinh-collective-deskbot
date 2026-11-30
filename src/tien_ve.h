@@ -1,0 +1,26 @@
+#pragma once
+#include <Arduino.h>
+
+struct GiaoDich {
+  uint32_t seq = 0;
+  int64_t so_tien = 0;
+  String noi_dung, nguoi_gui, quy, gio;
+  bool noi_bo = false;
+};
+
+struct TrangThai {
+  String phien, bay_gio, hom_nay;
+  uint32_t moi_nhat = 0;
+  int64_t tong_hom_nay = 0;
+  int so_luot = 0;
+  bool tong_co_the_thieu = false;
+  GiaoDich gd[12];
+  int n = 0;
+};
+
+// Chạy một task nền hỏi server mỗi HOI_MOI_MS. Không chặn giao diện.
+void tien_ve_bat_dau();
+// Lấy bản mới nhất nếu có (true = có dữ liệu mới kể từ lần lấy trước).
+bool tien_ve_lay(TrangThai &out);
+// Lỗi lần hỏi gần nhất: 0 = ổn; >0 mã HTTP; <0 lỗi mạng. Số lần lỗi liên tiếp.
+int tien_ve_loi(int *lien_tiep = nullptr);

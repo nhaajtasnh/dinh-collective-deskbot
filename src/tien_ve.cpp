@@ -1,0 +1,92 @@
+// Hỏi server `GET /man-hinh/tien-ve` (header X-Man-Hinh-Token) trong task nền.
+#include "tien_ve.h"
+#include "cai_dat.h"
+#include "cau_hinh.h"
+#include <WiFi.h>
+#include <HTTPClient.h>
+#include <NetworkClientSecure.h>
+#include <ArduinoJson.h>
+
+static SemaphoreHandle_t khoa;
+static TrangThai moi;
+static bool co_moi = false;
+static int loi = 0, loi_lien_tiep = 0;
+
+static int hoi(TrangThai &tt) {
+  if (WiFi.status() != WL_CONNECTED) return -1;
+  // Bỏ qua kiểm chứng chỉ: token chỉ mở được cửa ĐỌC, và bo không giữ được
+  // bộ CA cập nhật lâu dài. Kết nối vẫn được mã hoá.
+  NetworkClientSecure tls;
+  tls.setInsecure();
+  HTTPClient http;
+  http.setTimeout(8000);
+  http.setReuse(false);
+  if (!http.begin(tls, cai_dat.server + "/man-hinh/tien-ve")) return -2;
+  http.addHeader("X-Man-Hinh-Token", cai_dat.token);
+  int code = http.GET();
+  if (code != 200) { http.end(); return code > 0 ? code : -3; }
+
+  // getString() chứ không đọc stream: nó tự gỡ chunked encoding nếu proxy dùng.
+  String body = http.getString();
+  http.end();
+  JsonDocument doc;
+  DeserializationError e = deserializeJson(doc, body);
+  if (e) return -4;
+
+  tt.phien = doc["phien"] | "";
+  tt.moi_nhat = doc["moi_nhat"] | 0;
+  tt.bay_gio = doc["bay_gio"] | "";
+  tt.hom_nay = doc["hom_nay"] | "";
+  tt.tong_hom_nay = doc["tong_hom_nay"] | (int64_t)0;
+  tt.so_luot = doc["so_luot_hom_nay"] | 0;
+  tt.tong_co_the_thieu = doc["tong_co_the_thieu"] | false;
+  tt.n = 0;
+  for (JsonObject g : doc["giao_dich"].as<JsonArray>()) {
+    if (tt.n >= 12) break;
+    GiaoDich &d = tt.gd[tt.n++];
+    d.seq = g["seq"] | 0;
+    d.so_tien = g["so_tien"] | (int64_t)0;
+    d.noi_dung = g["noi_dung"] | "";
+    d.nguoi_gui = g["nguoi_gui"] | "";
+    d.quy = g["quy"] | "";
+    d.gio = g["gio"] | "";
+    d.noi_bo = g["noi_bo"] | false;
+  }
+  return 0;
+}
+
+static void task(void *) {
+  for (;;) {
+    TrangThai tt;
+    int r = hoi(tt);
+    xSemaphoreTake(khoa, portMAX_DELAY);
+    loi = r;
+    if (r == 0) { moi = tt; co_moi = true; loi_lien_tiep = 0; }
+    else loi_lien_tiep++;
+    xSemaphoreGive(khoa);
+    // Lỗi liên tiếp thì giãn dần (tối đa 30 s) để server đang khởi động không bị dồn.
+    uint32_t cho = r == 0 ? HOI_MOI_MS : min<uint32_t>(HOI_MOI_MS * (1 + loi_lien_tiep), 30000);
+    vTaskDelay(pdMS_TO_TICKS(cho));
+  }
+}
+
+void tien_ve_bat_dau() {
+  khoa = xSemaphoreCreateMutex();
+  xTaskCreatePinnedToCore(task, "tien_ve", 12288, nullptr, 1, nullptr, 0);
+}
+
+bool tien_ve_lay(TrangThai &out) {
+  xSemaphoreTake(khoa, portMAX_DELAY);
+  bool c = co_moi;
+  if (c) { out = moi; co_moi = false; }
+  xSemaphoreGive(khoa);
+  return c;
+}
+
+int tien_ve_loi(int *lien_tiep) {
+  xSemaphoreTake(khoa, portMAX_DELAY);
+  int r = loi;
+  if (lien_tiep) *lien_tiep = loi_lien_tiep;
+  xSemaphoreGive(khoa);
+  return r;
+}
