@@ -20,4 +20,6 @@ void gd_dat_thong_tin(const ThongTin &tt);
 // Sự kiện từ giao diện → main xử lý.
 enum SuKien { SK_KHONG, SK_DOI_TIENG, SK_XOAY, SK_CAI_LAI_WIFI, SK_CAP_NHAT };
 SuKien gd_su_kien();
+bool gd_o_man_chinh();                          // màn chính đang hiện, không mở bảng nào
+void gd_ve_man_chinh();
 void gd_dat_im_lang(bool im);

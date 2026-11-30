@@ -30,6 +30,11 @@ thì bo vẫn chạy bản cũ; nạp qua USB vẫn luôn dùng được.
 
 ## Lịch sử
 
+- **2.0.0 (01/12/2026):** màn chờ đồng hồ lật (thiết kế ESSENSE/Widgy, chốt 01/12): không chạm 2 phút trên màn
+  chính thì vào, chạm để về; có tiền về vẫn ở màn chờ, chip góc phải đổi + vẫn kêu. Giờ 24h qua NTP (múi +7),
+  dương lịch + âm lịch (`src/am_lich.cpp`, thuật toán Hồ Ngọc Đức, khớp lịch 2024–2029), thời tiết Hà Nội
+  từ Open-Meteo qua HTTP (`src/thoi_tiet.cpp`, 30 phút/lần), icon `src/icon_thoi_tiet.c`
+  (`scripts/icon_thoi_tiet.py`). Màn: `src/man_cho.cpp`.
 - **1.9.8 (01/12/2026):** splash: chỉ logo 庭 ở giữa màn, 2 dòng "deskbot by…" + phiên bản xuống đáy.
 - **1.9.7 (30/11/2026):** mọi màn hệ thống chỉ đen/trắng, font Geist Mono bitmap 1-bit (số 0 gạch chéo);
   logo 庭 = chữ DotGothic16 của nhóm font Hán footer web ở 16 px phóng ×6, bỏ wordmark; màn vào Wi-Fi

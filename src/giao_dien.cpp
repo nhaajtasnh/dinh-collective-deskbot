@@ -2,6 +2,7 @@
 // nội bộ trên web (30/11/2026). Màu rgba của web đã trộn sẵn lên nền trắng. Chữ: Inter.
 #include "giao_dien.h"
 #include "cau_hinh.h"
+#include "man_cho.h"
 #include <lvgl.h>
 
 LV_FONT_DECLARE(font_vn_14);
@@ -318,7 +319,7 @@ static String dong_phu(const GiaoDich &g) {
 }
 
 void gd_cap_nhat(const TrangThai &tt, int moi_idx) {
-  if (lv_screen_active() != man_chinh) lv_screen_load(man_chinh);
+  if (lv_screen_active() != man_chinh && !mc_dang_mo()) lv_screen_load(man_chinh);   // màn chờ: ở yên
   lv_label_set_text(l_gio, tt.bay_gio.c_str());
   lv_label_set_text(l_tong, tien(tt.tong_hom_nay).c_str());
   String sl = String(tt.so_luot) + " lượt";
@@ -414,6 +415,9 @@ void gd_bao_cap_nhat(const char *tieu_de, const char *chu) {
   lv_screen_load(man_cho);
   lv_refr_now(nullptr);                        // vẽ ngay: bước sau chặn vòng lặp vài chục giây
 }
+
+bool gd_o_man_chinh() { return lv_screen_active() == man_chinh && lv_obj_has_flag(bang_tt, LV_OBJ_FLAG_HIDDEN); }
+void gd_ve_man_chinh() { lv_screen_load(man_chinh); }
 
 SuKien gd_su_kien() { SuKien s = su_kien; su_kien = SK_KHONG; return s; }
 

@@ -8,6 +8,10 @@
 #include <Preferences.h>
 #include "cau_hinh.h"
 #include "man_he_thong.h"
+#include "man_cho.h"
+#include "thoi_tiet.h"
+#include "am_lich.h"
+#include <time.h>
 #include "esp_ota_ops.h"
 #include "cai_dat.h"
 #include "man_hinh_lcd.h"
@@ -286,6 +290,55 @@ static void doi_do_sang(int phan_tram, bool luu) {
   if (luu) cai_dat_luu();
 }
 
+// ── Màn chờ đồng hồ lật (2.0) ──────────────────────────────────────────────────
+static const uint32_t CHO_SAU_MS = 2UL * 60 * 1000;   // không chạm 2 phút → màn chờ
+
+static bool co_gio() { return time(nullptr) > 1700000000; }
+
+static String so_tien(int64_t v) {          // 350000 → "+350.000đ"
+  char s[24]; snprintf(s, sizeof s, "%lld", (long long)(v < 0 ? -v : v));
+  String r; int n = strlen(s);
+  for (int i = 0; i < n; i++) { r += s[i]; if ((n - i - 1) % 3 == 0 && i < n - 1) r += '.'; }
+  return String(v < 0 ? "−" : "+") + r + "đ";
+}
+
+static void mc_chip(const TrangThai &tt) {
+  int k = -1;
+  for (int i = 0; i < tt.n; i++)
+    if (!tt.gd[i].noi_bo && (k < 0 || tt.gd[i].seq > tt.gd[k].seq)) k = i;
+  if (k < 0) { mc_tien("", ""); return; }
+  const GiaoDich &g = tt.gd[k];
+  String ai = g.nguoi_gui.length() ? g.nguoi_gui : g.noi_dung;
+  mc_tien(so_tien(g.so_tien).c_str(), (ai + " · " + g.gio).c_str());
+}
+
+static void mc_ve_gio(bool ep) {
+  static int phut_cu = -1;
+  struct tm t;
+  time_t now = time(nullptr);
+  localtime_r(&now, &t);
+  if (!ep && t.tm_min == phut_cu) return;
+  phut_cu = t.tm_min;
+  static const char *THU[] = {"Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"};
+  char duong[48], am[64];
+  snprintf(duong, sizeof duong, "%s, %d tháng %d năm %d", THU[t.tm_wday], t.tm_mday, t.tm_mon + 1, t.tm_year + 1900);
+  AmLich a = am_lich(t.tm_mday, t.tm_mon + 1, t.tm_year + 1900);
+  snprintf(am, sizeof am, "Âm lịch %d tháng %d%s · %s", a.ngay, a.thang, a.nhuan ? " nhuận" : "", can_chi_nam(a.nam));
+  mc_gio(t.tm_hour, t.tm_min, duong, am);
+}
+
+static void mc_chay() {
+  MCThoiTiet t;
+  if (thoi_tiet_lay(t)) mc_thoi_tiet(t);
+  if (mc_dang_mo()) {
+    mc_ve_gio(false);
+    if (mc_da_cham()) gd_ve_man_chinh();
+  } else if (co_tt && co_gio() && gd_o_man_chinh() && lv_display_get_inactive_time(nullptr) > CHO_SAU_MS) {
+    mc_ve_gio(true);
+    mc_mo();
+  }
+}
+
 // ── Chạy ────────────────────────────────────────────────────────────────────
 void setup() {
   Serial.begin(115200);
@@ -319,6 +372,7 @@ void setup() {
   gd_tao();
   gd_dat_ham_do_sang(doi_do_sang, cai_dat.do_sang);
   gd_dat_im_lang(cai_dat.im_lang);
+  mc_tao();
   lcd_do_sang(cai_dat.do_sang);
   Serial.printf("[man-hinh] cảm ứng=%s âm thanh=%s\n", cam_ung_chip(), am_thanh_codec());
   while (millis() - splash < 2200) delay(10);   // splash đứng ít nhất ~2 s
@@ -326,6 +380,7 @@ void setup() {
   if (!cai_dat_du()) mo_cai_dat("Chưa có Wi-Fi hoặc token.");
   else vao_wifi();
   tien_ve_bat_dau();
+  thoi_tiet_bat_dau();
   am_thanh_ting(1);   // kêu thử một tiếng lúc bật
 }
 
@@ -345,7 +400,11 @@ void loop() {
     mo_cai_dat("Không vào được Wi-Fi đã lưu.");
     return;
   }
-  if (WiFi.status() == WL_CONNECTED) chup_man_bat();
+  if (WiFi.status() == WL_CONNECTED) {
+    chup_man_bat();
+    static bool da_ntp = false;            // giờ cho màn chờ: NTP, múi giờ VN
+    if (!da_ntp) { da_ntp = true; configTzTime("ICT-7", "pool.ntp.org", "time.google.com"); }
+  }
   chup_man_chay();
   // Hỏi bản mới: lần đầu sau khi đã lấy được dữ liệu (hoặc 2 phút sau khi vào Wi-Fi mà
   // vẫn chưa lấy được — để bản sửa lỗi vẫn tới được màn đang hỏng), rồi mỗi 6 giờ.
@@ -373,6 +432,7 @@ void loop() {
     }
     seq_cu = tt.moi_nhat;
     tt_cuoi = tt; co_tt = true;
+    mc_chip(tt);
     gd_cap_nhat(tt, moi);
     gd_trang_thai_mang(true, "");
     chinh_do_sang(tt.bay_gio);
@@ -403,6 +463,7 @@ void loop() {
   }
 
   man_wifi_chay();
+  mc_chay();
   if (man_wifi && term_da_cham()) { man_wifi = false; mo_cai_dat("Đổi Wi-Fi hoặc token."); return; }
 
   switch (gd_su_kien()) {
