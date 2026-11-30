@@ -40,8 +40,8 @@
 // Đổi CẢ HAI khi ra bản mới: FW_SO là số nguyên bo dùng để so. Từ 1.9.1 dùng 3 chữ số
 // (191 = 1.9.1, 200 = 2.0.0; bản cũ 15 = 1.5 vẫn nhỏ hơn nên so vẫn đúng). Tăng FW_SO rồi
 // đẩy lên main là GitHub Actions tự build + đăng Release, các bo tự cập nhật.
-#define FW_SO           202
-#define PHIEN_BAN       "2.0.2"
+#define FW_SO           203
+#define PHIEN_BAN       "2.0.3"
 
 // Giờ ra bản: CI truyền -DRA_BAN=23h15-30.11.2026 (giờ VN); bản tự build trên máy thì không có.
 #define _CHUOI2(x) #x

@@ -149,7 +149,7 @@ static uint32_t vao_luc = 0;
 
 static void man_wifi_mo() {
   term_mo("NETWORK", "WI-FI");
-  term_dong("device   %s", "dinh-man-hinh");
+  term_dong("device   %s", "deskbot");
   term_dong("mac      %s", WiFi.macAddress().c_str());
   term_dong("ssid     %s", cai_dat.wifi_ten.c_str());
   term_ke();
@@ -210,7 +210,7 @@ static void man_wifi_loi(int ma) {
 
 static void vao_wifi() {
   WiFi.mode(WIFI_STA);
-  WiFi.setHostname("dinh-man-hinh");
+  WiFi.setHostname("deskbot");
   WiFi.setAutoReconnect(true);
   WiFi.begin(cai_dat.wifi_ten.c_str(), cai_dat.wifi_mk.c_str());
   bat_dau_wifi = millis();
@@ -269,7 +269,7 @@ static void cap_nhat_thong_tin() {
   t.codec = am_thanh_codec();
   t.cam_ung = cam_ung_chan();
   t.chup = chup_man_link();
-  t.chup_ngan = "dinh-man-hinh.local";
+  t.chup_ngan = "deskbot.local";
   t.chup_ma = chup_man_ma();
   t.cap_nhat = ghi_chu_kd.isEmpty() ? trang_thai_cn : trang_thai_cn + " · " + ghi_chu_kd;
   gd_dat_thong_tin(t);
@@ -284,6 +284,13 @@ static void chinh_do_sang(const String &hhmm) {
   dang_dem = hhmm.length() >= 2 && (h >= 22 || h < 7);
   lcd_do_sang(sang_thuc(cai_dat.do_sang));
 }
+static void doi_am_luong(int pt, bool luu) {
+  cai_dat.am_luong = pt;
+  cai_dat.im_lang = pt == 0;
+  if (pt) am_thanh_dat_am_luong(pt);
+  if (luu) { cai_dat_luu(); if (pt) am_thanh_ting(1); }   // thả tay: lưu + kêu thử
+}
+
 static void doi_do_sang(int phan_tram, bool luu) {
   cai_dat.do_sang = phan_tram;
   lcd_do_sang(sang_thuc(phan_tram));
@@ -384,6 +391,8 @@ void setup() {
   gd_tao();
   gd_dat_ham_do_sang(doi_do_sang, cai_dat.do_sang);
   gd_dat_im_lang(cai_dat.im_lang);
+  gd_dat_ham_am_luong(doi_am_luong, cai_dat.am_luong);
+  if (cai_dat.am_luong) am_thanh_dat_am_luong(cai_dat.am_luong);
   mc_tao();
   lcd_do_sang(cai_dat.do_sang);
   Serial.printf("[man-hinh] cảm ứng=%s âm thanh=%s\n", cam_ung_chip(), am_thanh_codec());
@@ -393,7 +402,7 @@ void setup() {
   else vao_wifi();
   tien_ve_bat_dau();
   thoi_tiet_bat_dau();
-  am_thanh_ting(1);   // kêu thử một tiếng lúc bật
+  if (!cai_dat.im_lang) am_thanh_ting(1);   // kêu thử một tiếng lúc bật
 }
 
 void loop() {
@@ -402,6 +411,7 @@ void loop() {
 
   if (dang_cai_dat) {
     cong_cai_dat_chay();
+    if (gd_su_kien() == SK_HUY_CAI) { delay(200); ESP.restart(); }   // "Huỷ, giữ Wi-Fi cũ"
     if (cong_cai_dat_xong()) { delay(1500); ESP.restart(); }
     delay(5);
     return;
@@ -476,6 +486,11 @@ void loop() {
 
   man_wifi_chay();
   mc_chay();
+  static uint32_t lan_wifi = 0;
+  if (millis() - lan_wifi > 2000) {
+    lan_wifi = millis();
+    gd_dat_wifi(WiFi.RSSI(), WiFi.status() == WL_CONNECTED);
+  }
   if (man_wifi && term_da_cham()) { man_wifi = false; mo_cai_dat("Đổi Wi-Fi hoặc token."); return; }
 
   switch (gd_su_kien()) {

@@ -2,7 +2,7 @@
 from PIL import Image, ImageDraw
 import sys
 SRC='/tmp/claude-0/mock/'
-ten={'money':'quy','calendar':'lich','setting':'cai_dat','things':'don_hang','mail':'hoa_don','weather':'thoi_tiet','remote':'den','security':'he_thong'}
+ten={'money':'quy','calendar':'lich','setting':'cai_dat','things':'don_hang','mail':'hoa_don','weather':'thoi_tiet','remote':'den','security':'he_thong','camera':'chup_man'}
 out=['// Icon app bộ ESSENSE (Gray), RGB565 + kênh alpha (bo góc 22.5% kiểu iOS). Sinh bằng scripts/app_icons.py.','#include <lvgl.h>','']
 def lam(n,sz):
     im=Image.open(SRC+n+'.jpg').convert('RGB').resize((sz*4,sz*4),Image.LANCZOS).resize((sz,sz),Image.LANCZOS)
@@ -13,7 +13,7 @@ def lam(n,sz):
     return rgb+list(m.getdata())
 for n,v in ten.items():
     for sz in (52,30):
-        if sz==30 and v not in ('cai_dat','den','he_thong','thoi_tiet','quy','don_hang','lich','hoa_don'): continue
+        if sz==30 and v not in ('cai_dat','den','he_thong','thoi_tiet','don_hang'): continue
         px=lam(n,sz); var=f'app_{v}_{sz}'
         out.append(f'static const uint8_t {var}_px[] = {{')
         for i in range(0,len(px),32): out.append('  '+','.join(map(str,px[i:i+32]))+',')

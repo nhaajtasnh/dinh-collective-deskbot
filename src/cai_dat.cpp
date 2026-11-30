@@ -21,6 +21,7 @@ void cai_dat_doc() {
   cai_dat.token    = pref.getString("token", "");
   cai_dat.im_lang  = pref.getBool("mute", false);
   cai_dat.do_sang  = pref.getUChar("bright", 80);
+  cai_dat.am_luong = pref.getUChar("vol", cai_dat.im_lang ? 0 : 70);
   pref.end();
 }
 
@@ -48,6 +49,7 @@ void cai_dat_luu() {
   pref.putString("token", cai_dat.token);
   pref.putBool("mute", cai_dat.im_lang);
   pref.putUChar("bright", cai_dat.do_sang);
+  pref.putUChar("vol", cai_dat.am_luong);
   pref.end();
 }
 
@@ -110,7 +112,7 @@ void cong_cai_dat_mo(String &ten_ap, String &mk_ap) {
   uint8_t mac[6];
   WiFi.macAddress(mac);
   char ten[24], mk[16];
-  snprintf(ten, sizeof ten, "Dinh-ManHinh-%02X%02X", mac[4], mac[5]);
+  snprintf(ten, sizeof ten, "deskbot-%02X%02X", mac[4], mac[5]);
   // Mật khẩu Wi-Fi cài đặt: ngẫu nhiên, lưu trong bo, hiện trên màn (chỉ người đứng
   // trước bo mới thấy).
   String mk_luu = cai_dat_bi_mat("apmk", 10, false);

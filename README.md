@@ -30,6 +30,10 @@ thì bo vẫn chạy bản cũ; nạp qua USB vẫn luôn dùng được.
 
 ## Lịch sử
 
+- **2.0.3 (01/12/2026):** đổi tên trên mạng thành **deskbot** (deskbot.local, Wi-Fi cài đặt "deskbot-XXXX");
+  thanh trên chỉ còn giờ + phiên bản (trái) và biểu tượng Wi-Fi kiểu iOS (phải), bỏ nút loa/Chờ; Cài đặt có thanh
+  Âm lượng (0 = im lặng, DAC −24…0 dB); app Chụp màn (QR + mã) ra màn chính; màn cài đặt Wi-Fi có nút "Huỷ, giữ
+  Wi-Fi cũ"; bóng icon bo góc (2.0.2 trông như ô vuông).
 - **2.0.2 (01/12/2026):** màn chính kiểu ESSENSE Gray: thẻ "Tiền về hôm nay" (tổng, số lượt, 6 khoản gần nhất)
   + lưới app 3×3 (icon ESSENSE, `src/icon_app.c` từ `scripts/app_icons.py`) + nút "Chờ" + loa. App Cài đặt = danh
   sách iOS (độ sáng, âm thanh, xoay, Wi-Fi, cập nhật); app Hệ thống = thông tin + QR chụp màn; app Thời tiết mở màn

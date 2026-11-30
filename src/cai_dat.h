@@ -5,6 +5,7 @@ struct CaiDat {
   String wifi_ten, wifi_mk, server, token;
   bool im_lang = false;     // tắt tiếng "ting"
   uint8_t do_sang = 80;
+  uint8_t am_luong = 70;    // 0–100; 0 = im lặng (từ 2.0.3, thay nút loa)
 };
 
 extern CaiDat cai_dat;

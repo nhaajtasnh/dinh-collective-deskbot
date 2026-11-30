@@ -18,9 +18,11 @@ void gd_tien_do_cap_nhat(int phan_tram);
 void gd_dat_ham_do_sang(void (*ham)(int phan_tram, bool luu), int hien_tai);   // 0–100, thanh dưới màn chờ
 void gd_dat_thong_tin(const ThongTin &tt);
 // Sự kiện từ giao diện → main xử lý.
-enum SuKien { SK_KHONG, SK_DOI_TIENG, SK_XOAY, SK_CAI_LAI_WIFI, SK_CAP_NHAT, SK_MAN_CHO };
+enum SuKien { SK_KHONG, SK_DOI_TIENG, SK_XOAY, SK_CAI_LAI_WIFI, SK_CAP_NHAT, SK_MAN_CHO, SK_HUY_CAI };
 SuKien gd_su_kien();
 bool gd_o_man_chinh();                          // màn chính đang hiện, không mở bảng nào
 void gd_ve_man_chinh();
-void gd_mo_cd();                                 // mở Cài đặt
+void gd_mo_cd();
+void gd_dat_ham_am_luong(void (*ham)(int phan_tram, bool luu), int hien_tai);   // 0 = tắt tiếng
+void gd_dat_wifi(int rssi, bool ket_noi);        // biểu tượng Wi-Fi góc phải                                 // mở Cài đặt
 void gd_dat_im_lang(bool im);

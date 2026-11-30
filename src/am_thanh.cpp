@@ -117,3 +117,9 @@ void am_thanh_ting(int so_lan) {
 }
 
 const char *am_thanh_codec() { return codec; }
+
+void am_thanh_dat_am_luong(int pt) {
+  if (pt < 1) pt = 1;
+  if (pt > 100) pt = 100;
+  ghi(0x18, 0x32, (uint8_t)(0x8F + pt * (0xBF - 0x8F) / 100));   // bước 0,5 dB; 0x8F = −24 dB
+}

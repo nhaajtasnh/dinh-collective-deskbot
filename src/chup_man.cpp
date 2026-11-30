@@ -96,7 +96,7 @@ static void gui_bmp() {
 
 void chup_man_bat() {
   if (dang_chay || WiFi.status() != WL_CONNECTED) return;
-  MDNS.begin("dinh-man-hinh");
+  MDNS.begin("deskbot");
   MDNS.addService("http", "tcp", 80);
   web.on("/", HTTP_GET, trang);
   web.on("/anh.bmp", HTTP_GET, gui_bmp);
@@ -113,5 +113,5 @@ void chup_man_tat() {
 
 void chup_man_chay() { if (dang_chay) web.handleClient(); }
 
-String chup_man_link() { return String("http://dinh-man-hinh.local/?k=") + lay_ma(); }
+String chup_man_link() { return String("http://deskbot.local/?k=") + lay_ma(); }
 String chup_man_ma() { return lay_ma(); }
