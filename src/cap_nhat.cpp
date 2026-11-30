@@ -2,11 +2,13 @@
 #include "cau_hinh.h"
 #include "tien_ve.h"
 #include "giao_dien.h"
+#include "man_he_thong.h"
 #include "esp_heap_caps.h"
 #include <WiFi.h>
 #include <NetworkClientSecure.h>
 #include <HTTPClient.h>
 #include <HTTPUpdate.h>
+#include "esp_ota_ops.h"
 
 static char loi[128] = "";
 
@@ -60,20 +62,36 @@ bool cap_nhat_cai() {
   NetworkClientSecure c;
   dat_ca(c);
   httpUpdate.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);
-  httpUpdate.rebootOnUpdate(true);
+  httpUpdate.rebootOnUpdate(false);   // tự khởi động lại sau khi in xong các dòng [ ok ]
+  static int d_tai = -1;
+  d_tai = term_dong("[ .. ] GET firmware.bin  (tls, github)");
+  httpUpdate.onStart([]() { term_sua(d_tai, "[ .. ] GET firmware.bin  -> write"); });
   httpUpdate.onProgress([](int da, int tong) {
     static int cu = -1;
     int pt = tong > 0 ? (int)((int64_t)da * 100 / tong) : 0;
-    if (pt / 2 != cu) { cu = pt / 2; gd_tien_do_cap_nhat(pt); }   // vẽ lại mỗi 2%
+    if (pt != cu) { cu = pt; term_tien_do(da, tong); }
   });
   t_httpUpdate_return r = httpUpdate.update(c, String(OTA_GOC) + "firmware.bin");
-  // Tới được đây là không thành công (thành công thì bo đã khởi động lại).
+  if (r == HTTP_UPDATE_OK) {
+    const esp_partition_t *toi = esp_ota_get_boot_partition();
+    term_sua(d_tai, "[ ok ] GET firmware.bin");
+    term_dong("[ ok ] write %s @ 0x%06x", toi ? toi->label : "ota", toi ? (unsigned)toi->address : 0u);
+    term_dong("[ ok ] verify image + set boot slot");
+    term_dong("[ >> ] reboot");
+    delay(1500);
+    ESP.restart();
+  }
   if (r == HTTP_UPDATE_FAILED) {
     String m = "Cập nhật lỗi: " + httpUpdate.getLastErrorString();
     ghi_loi(c, m.c_str(), httpUpdate.getLastError());
+    term_sua(d_tai, "[fail] GET firmware.bin");
+    term_dong("[fail] %d %s", httpUpdate.getLastError(), httpUpdate.getLastErrorString().c_str());
+    term_dong("       still on v" PHIEN_BAN ". retry later.");
   }
-  else
+  else {
     snprintf(loi, sizeof loi, "Không có bản mới để cài");
+    term_dong("[ -- ] no new image");
+  }
   tls_mo();
   return false;
 }

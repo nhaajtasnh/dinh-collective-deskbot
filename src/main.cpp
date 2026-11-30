@@ -7,6 +7,8 @@
 #include <lvgl.h>
 #include <Preferences.h>
 #include "cau_hinh.h"
+#include "man_he_thong.h"
+#include "esp_ota_ops.h"
 #include "cai_dat.h"
 #include "man_hinh_lcd.h"
 #include "cam_ung.h"
@@ -158,14 +160,26 @@ static void kiem_tra_cap_nhat() {
   if (r == CN_MOI_NHAT) trang_thai_cn = "bản mới nhất";
   else if (r == CN_LOI) trang_thai_cn = String(cap_nhat_loi());
   else {
-    char chu[160];
     char pb[16];
     if (so >= 100) snprintf(pb, sizeof pb, "%d.%d.%d", so / 100, so / 10 % 10, so % 10);
     else snprintf(pb, sizeof pb, "%d.%d", so / 10, so % 10);
-    snprintf(chu, sizeof chu, "Lên bản %s. Khoảng 1 phút, xong màn tự khởi động lại.\n\nRút điện lúc này cũng không hỏng: bo giữ bản cũ.", pb);
-    gd_bao_cap_nhat("Đang cập nhật…", chu);
+    // Màn terminal: in từng bước đang chạy (tiếng Anh, đen/trắng).
+    const esp_partition_t *dang = esp_ota_get_running_partition();
+    const esp_partition_t *toi = esp_ota_get_next_update_partition(nullptr);
+    char phai[32]; snprintf(phai, sizeof phai, "v%s > v%s", PHIEN_BAN, pb);
+    term_mo(phai);
+    term_dong("device   %s  esp32-s3 16M/8M", WiFi.getHostname());
+    term_dong("running  v%s  %s", PHIEN_BAN, GIO_RA_BAN[0] ? GIO_RA_BAN : "local build");
+    term_dong("target   v%s", pb);
+    term_dong("repo     nhaajtasnh/dinh-collective-deskbot");
+    term_dong("slot     %s -> %s", dang ? dang->label : "?", toi ? toi->label : "?");
+    term_ke();
+    term_dong("[ ok ] GET phien-ban.txt -> %d", so);
     chup_man_tat();
+    term_dong("[ ok ] stop  screenshot server");
+    term_chan("unplugging is safe: v" PHIEN_BAN " stays on flash");
     cap_nhat_cai();                    // thành công thì không quay lại đây
+    delay(5000);                       // để kịp đọc dòng [fail] rồi mới về màn chính
     trang_thai_cn = String(cap_nhat_loi());
     chup_man_bat();
     if (co_tt) gd_cap_nhat(tt_cuoi, -1);
@@ -229,6 +243,8 @@ void setup() {
   lcd_do_sang(cai_dat.do_sang);
   // lcd_man_thu(2500);  // 4 dải màu thử đường truyền — đã qua trên bo thật (v1.1)
   khoi_dong_lvgl();
+  he_thong_khoi_dong(PHIEN_BAN, GIO_RA_BAN);   // splash: logo 庭 · deskbot by Dinh Collective
+  uint32_t splash = millis();
   cam_ung_bat_dau();
   am_thanh_bat_dau();
   gd_tao();
@@ -236,6 +252,7 @@ void setup() {
   gd_dat_im_lang(cai_dat.im_lang);
   lcd_do_sang(cai_dat.do_sang);
   Serial.printf("[man-hinh] cảm ứng=%s âm thanh=%s\n", cam_ung_chip(), am_thanh_codec());
+  while (millis() - splash < 2200) delay(10);   // splash đứng ít nhất ~2 s
 
   if (!cai_dat_du()) mo_cai_dat("Chưa có Wi-Fi hoặc token.");
   else vao_wifi();

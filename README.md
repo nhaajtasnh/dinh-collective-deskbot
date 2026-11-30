@@ -30,6 +30,9 @@ thì bo vẫn chạy bản cũ; nạp qua USB vẫn luôn dùng được.
 
 ## Lịch sử
 
+- **1.9.6 (30/11/2026):** splash lúc khởi động (logo 庭, "deskbot by Dinh Collective Co, Ltd.", phiên bản + giờ build)
+  và màn cập nhật kiểu terminal (đen/trắng, JetBrains Mono, tiếng Anh, in từng bước + thanh `[####....]`),
+  `src/man_he_thong.cpp`. Logo lấy từ `assets/logo/` của repo web (`src/logo_dinh.c`, ảnh A8).
 - **1.9.5 (30/11/2026):** dòng Phiên bản trên bảng Thông tin kèm giờ ra bản (giờ VN, CI nhúng qua `RA_BAN`).
 - **1.9.4 (30/11/2026):** 1.9.3 vẫn bị watchdog (2 lần lúc 22:50, cắm ổ điện). Task `tien_ve`
   chuyển sang CPU1 (watchdog chỉ canh IDLE của CPU0), ưu tiên 1. Serial in phiên bản lúc khởi động.
