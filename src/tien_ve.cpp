@@ -90,9 +90,10 @@ static void task(void *) {
 
 void tien_ve_bat_dau() {
   khoa = xSemaphoreCreateMutex();
-  // Ưu tiên 0 (ngang task IDLE): dù một lần hỏi có chạy lâu, IDLE0 vẫn được chia lượt nên
-  // watchdog không bắn. Wi-Fi/lwIP ưu tiên cao hơn nên mạng không chậm đi.
-  xTaskCreatePinnedToCore(task, "tien_ve", 12288, nullptr, 0, nullptr, 0);
+  // Chạy trên CPU1 (1.9.4). Watchdog chỉ canh IDLE của CPU0; 1.9.3 để task ở CPU0 ưu tiên 0
+  // vẫn bị bắn khi một lần bắt tay TLS chiếm CPU0 quá 5 s. Ở CPU1 cùng ưu tiên 1 với loop()
+  // (loop có delay nên hai bên chia lượt), mạng/lwIP vẫn ở CPU0.
+  xTaskCreatePinnedToCore(task, "tien_ve", 12288, nullptr, 1, nullptr, 1);
 }
 
 bool tien_ve_lay(TrangThai &out) {

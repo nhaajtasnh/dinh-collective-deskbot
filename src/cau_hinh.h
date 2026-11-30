@@ -40,7 +40,7 @@
 // Đổi CẢ HAI khi ra bản mới: FW_SO là số nguyên bo dùng để so. Từ 1.9.1 dùng 3 chữ số
 // (191 = 1.9.1, 200 = 2.0.0; bản cũ 15 = 1.5 vẫn nhỏ hơn nên so vẫn đúng). Tăng FW_SO rồi
 // đẩy lên main là GitHub Actions tự build + đăng Release, các bo tự cập nhật.
-#define FW_SO           193
-#define PHIEN_BAN       "1.9.3"
+#define FW_SO           194
+#define PHIEN_BAN       "1.9.4"
 // Nơi bo tải bản mới: Release mới nhất của repo firmware.
 #define OTA_GOC         "https://github.com/nhaajtasnh/dinh-collective-deskbot/releases/latest/download/"

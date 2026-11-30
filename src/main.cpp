@@ -206,6 +206,7 @@ static void doi_do_sang(int phan_tram, bool luu) {
 // ── Chạy ────────────────────────────────────────────────────────────────────
 void setup() {
   Serial.begin(115200);
+  Serial.printf("[khoi-dong] Phiên bản %s\n", PHIEN_BAN);
   if (const char *ld = ly_do_khoi_dong()) {
     ghi_chu_kd = String("lần trước bo ") + ld;
     String cd = tom_tat_crash();
