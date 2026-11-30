@@ -189,10 +189,18 @@ static void cap_nhat_thong_tin() {
 }
 
 // Đêm (22:00–07:00 theo giờ server) giảm sáng.
+// 22:00–7:00 tối còn 1/4 độ sáng đã chọn (thấp nhất 5%) — kéo thanh độ sáng ban đêm vẫn có tác dụng.
+static bool dang_dem = false;
+static int sang_thuc(int chon) { return dang_dem ? max(5, chon / 4) : chon; }
 static void chinh_do_sang(const String &hhmm) {
   int h = hhmm.substring(0, 2).toInt();
-  bool dem = hhmm.length() >= 2 && (h >= 22 || h < 7);
-  lcd_do_sang(dem ? 15 : cai_dat.do_sang);
+  dang_dem = hhmm.length() >= 2 && (h >= 22 || h < 7);
+  lcd_do_sang(sang_thuc(cai_dat.do_sang));
+}
+static void doi_do_sang(int phan_tram, bool luu) {
+  cai_dat.do_sang = phan_tram;
+  lcd_do_sang(sang_thuc(phan_tram));
+  if (luu) cai_dat_luu();
 }
 
 // ── Chạy ────────────────────────────────────────────────────────────────────
@@ -222,6 +230,7 @@ void setup() {
   cam_ung_bat_dau();
   am_thanh_bat_dau();
   gd_tao();
+  gd_dat_ham_do_sang(doi_do_sang, cai_dat.do_sang);
   gd_dat_im_lang(cai_dat.im_lang);
   lcd_do_sang(cai_dat.do_sang);
   Serial.printf("[man-hinh] cảm ứng=%s âm thanh=%s\n", cam_ung_chip(), am_thanh_codec());

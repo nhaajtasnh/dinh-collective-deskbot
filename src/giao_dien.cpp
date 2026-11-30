@@ -126,6 +126,19 @@ static lv_obj_t *nut(lv_obj_t *cha, const char *chu, int x, int y, int w, bool c
   return b;
 }
 
+// Thanh độ sáng trên bảng Thông tin: kéo là đổi ngay, thả tay mới lưu.
+static void (*ham_do_sang)(int, bool) = nullptr;
+static lv_obj_t *tr_sang;
+void gd_dat_ham_do_sang(void (*ham)(int phan_tram, bool luu), int hien_tai) {
+  ham_do_sang = ham;
+  if (tr_sang) lv_slider_set_value(tr_sang, hien_tai, LV_ANIM_OFF);
+}
+static void keo_sang(lv_event_t *e) {
+  if (!ham_do_sang) return;
+  bool tha = lv_event_get_code(e) == LV_EVENT_RELEASED;
+  ham_do_sang(lv_slider_get_value(tr_sang), tha);
+}
+
 static void mo_tt(lv_event_t *) { lv_obj_remove_flag(bang_tt, LV_OBJ_FLAG_HIDDEN); }
 static void dong_tt(lv_event_t *) { lv_obj_add_flag(bang_tt, LV_OBJ_FLAG_HIDDEN); }
 static void bam_tieng(lv_event_t *e) { su_kien = SK_DOI_TIENG; lv_event_stop_bubbling(e); }
@@ -203,6 +216,21 @@ void gd_tao() {
   lv_label_set_text(l_qr, "Mã chụp màn");
   l_ma = nhan(bang_tt, &font_vn_28, C_CHU, 340, 154, 128);
   lv_obj_set_style_text_align(l_ma, LV_TEXT_ALIGN_CENTER, 0);
+  lv_label_set_text(nhan(bang_tt, &font_vn_14, C_MO, 340, 200, 128), "Độ sáng");
+  tr_sang = lv_slider_create(bang_tt);
+  lv_obj_set_size(tr_sang, 112, 10);
+  lv_obj_set_pos(tr_sang, 346, 230);
+  lv_slider_set_range(tr_sang, 10, 100);
+  lv_obj_set_ext_click_area(tr_sang, 14);
+  lv_obj_set_style_bg_color(tr_sang, C_KE_DAM, LV_PART_MAIN);
+  lv_obj_set_style_bg_opa(tr_sang, LV_OPA_COVER, LV_PART_MAIN);
+  lv_obj_set_style_bg_color(tr_sang, C_XANH, LV_PART_INDICATOR);
+  lv_obj_set_style_bg_color(tr_sang, C_NEN, LV_PART_KNOB);
+  lv_obj_set_style_border_color(tr_sang, C_KE_DAM, LV_PART_KNOB);
+  lv_obj_set_style_border_width(tr_sang, 1, LV_PART_KNOB);
+  lv_obj_set_style_pad_all(tr_sang, 5, LV_PART_KNOB);
+  lv_obj_add_event_cb(tr_sang, keo_sang, LV_EVENT_VALUE_CHANGED, nullptr);
+  lv_obj_add_event_cb(tr_sang, keo_sang, LV_EVENT_RELEASED, nullptr);
   nut(bang_tt, "Xoay 180°", 12, 262, 108, false, bam_xoay);
   nut(bang_tt, "Đổi Wi-Fi", 128, 262, 108, false, bam_wifi);
   nut(bang_tt, "Cập nhật", 244, 262, 108, false, bam_cap_nhat);

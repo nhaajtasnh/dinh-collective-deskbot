@@ -30,6 +30,8 @@ thì bo vẫn chạy bản cũ; nạp qua USB vẫn luôn dùng được.
 
 ## Lịch sử
 
+- **1.9.2 (30/11/2026):** thanh **Độ sáng** trên bảng Thông tin (10–100%, kéo là đổi, thả tay là
+  lưu). Ban đêm 22:00–7:00 còn 1/4 độ sáng đã chọn (thấp nhất 5%) thay cho 15% cố định.
 - **1.9.1 (30/11/2026):** 1.9 tự khởi động lại vì watchdog lúc 22:26. Bo crash/treo thì dòng
   "Cập nhật" trên bảng Thông tin kèm tóm tắt core dump (task + địa chỉ lệnh); Release kèm
   `firmware.elf` để giải mã. Thanh tiến trình % khi tải bản mới. Phiên bản đổi sang 3 chữ số (`FW_SO` 191 = 1.9.1).

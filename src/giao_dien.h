@@ -13,7 +13,9 @@ void gd_tick();                                  // gọi trong loop: tắt nhá
 struct ThongTin { String ip, wifi, server, codec, cam_ung, chup, chup_ngan, chup_ma, cap_nhat; int rssi; };
 // Màn chờ dùng cho lúc đang cập nhật (vẽ ngay, không đợi vòng lặp).
 void gd_bao_cap_nhat(const char *tieu_de, const char *chu);
-void gd_tien_do_cap_nhat(int phan_tram);   // 0–100, thanh dưới màn chờ
+void gd_tien_do_cap_nhat(int phan_tram);
+// Thanh độ sáng trên bảng Thông tin gọi ham(phần trăm, luu) — luu = true khi thả tay.
+void gd_dat_ham_do_sang(void (*ham)(int phan_tram, bool luu), int hien_tai);   // 0–100, thanh dưới màn chờ
 void gd_dat_thong_tin(const ThongTin &tt);
 // Sự kiện từ giao diện → main xử lý.
 enum SuKien { SK_KHONG, SK_DOI_TIENG, SK_XOAY, SK_CAI_LAI_WIFI, SK_CAP_NHAT };
