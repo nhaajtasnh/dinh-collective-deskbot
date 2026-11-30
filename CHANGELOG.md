@@ -11,6 +11,8 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 - **Quỹ / Đơn hàng / Hoá đơn**: hiện mới là thông báo "sắp có"; cần chốt mỗi app hiện gì (lấy từ sidebot).
 - **Màn chờ tự thiết kế kiểu Widgy**: layout JSON (lớp + nguồn dữ liệu) do sidebot phục vụ, bo vẽ bằng LVGL; bước 1 đọc JSON viết tay, bước 2 (2.1) trình sửa trên web xem trước 480×320.
 - **Tự cập nhật thử lại**: lần hỏi bản mới lỗi mạng thì thử lại sau vài phút thay vì chờ 6 giờ.
+- **Cảm biến nhiệt độ/độ ẩm + máy hút ẩm** (ý tưởng 01/12, chưa chốt mua): SHT40 qua cổng I2C (cáp 4 chân kèm hộp), hiện ở màn chờ, nhắc khi >70%; máy hút ẩm Studio không có Wi-Fi → ổ cắm thông minh Wi-Fi (chỉ được nếu máy tự chạy lại khi có điện — cần thử rút/cắm) hoặc mắt hồng ngoại.
+- **Claude Usage trên deskbot** (chờ): Nhật Ánh chỉ dùng gói claude.ai, chưa có API chính thức đọc giới hạn gói; KHÔNG dùng cookie đăng nhập. Làm khi Anthropic có API.
 - **Bộ icon thời tiết đúng Widgy**: cần ảnh chụp màn Widgy gốc nếu muốn khớp từng icon.
 
 ### Chờ kiểm trên máy thật
