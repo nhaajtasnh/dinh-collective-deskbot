@@ -30,6 +30,9 @@ thì bo vẫn chạy bản cũ; nạp qua USB vẫn luôn dùng được.
 
 ## Lịch sử
 
+- **1.5 (30/11/2026):** bản đầu tiên tới bo qua mạng (thử OTA). Màn chờ ghi mã lỗi khi chưa lấy
+  được dữ liệu (-1 mất Wi-Fi, -2 sai địa chỉ, -3 không kết nối được, -4 dữ liệu hỏng, số dương = mã
+  HTTP). Hỏi bản mới cả khi đã vào Wi-Fi 2 phút mà chưa lấy được dữ liệu.
 - **1.4 (30/11/2026):** tự cập nhật qua mạng từ GitHub Releases (`src/cap_nhat.cpp`, HTTPS kiểm
   chứng chỉ bằng `src/goc_ca.h`). Phiên bản hiện nhỏ ở màn chính. Chụp màn: gõ
   `dinh-man-hinh.local` + mã 4 số (hoặc quét QR) thay cho link dài; sai 5 lần khoá 1 phút. Mật

@@ -37,9 +37,9 @@
 
 #define SERVER_MAC_DINH ""   // nhập ở trang cài đặt; không ghi địa chỉ server vào code công khai
 #define HOI_MOI_MS      4000   // bao lâu hỏi server một lần
-// Đổi CẢ HAI khi ra bản mới: FW_SO là số nguyên bo dùng để so (14 = 1.4); tăng FW_SO rồi
+// Đổi CẢ HAI khi ra bản mới: FW_SO là số nguyên bo dùng để so (15 = 1.5); tăng FW_SO rồi
 // đẩy lên main là GitHub Actions tự build + đăng Release, các bo tự cập nhật.
-#define FW_SO           14
-#define PHIEN_BAN       "1.4"
+#define FW_SO           15
+#define PHIEN_BAN       "1.5"
 // Nơi bo tải bản mới: Release mới nhất của repo firmware.
 #define OTA_GOC         "https://github.com/nhaajtasnh/dinh-collective-deskbot/releases/latest/download/"

@@ -202,10 +202,12 @@ void loop() {
   }
   if (WiFi.status() == WL_CONNECTED) chup_man_bat();
   chup_man_chay();
-  // Hỏi bản mới: lần đầu sau khi đã lấy được dữ liệu, rồi mỗi 6 giờ.
+  // Hỏi bản mới: lần đầu sau khi đã lấy được dữ liệu (hoặc 2 phút sau khi vào Wi-Fi mà
+  // vẫn chưa lấy được — để bản sửa lỗi vẫn tới được màn đang hỏng), rồi mỗi 6 giờ.
   static uint32_t lan_hoi_cn = 0;
   static bool da_hoi_cn = false;
-  if (co_tt && WiFi.status() == WL_CONNECTED &&
+  bool san_sang = co_tt || (bat_dau_wifi && millis() - bat_dau_wifi > 120000);
+  if (san_sang && WiFi.status() == WL_CONNECTED &&
       (!da_hoi_cn || millis() - lan_hoi_cn > 6UL * 3600 * 1000)) {
     da_hoi_cn = true;
     lan_hoi_cn = millis();
@@ -243,7 +245,7 @@ void loop() {
         static int loi_da_bao = 1;
         if (loi != loi_da_bao) {
           loi_da_bao = loi;
-          String s = String("Đã vào Wi-Fi nhưng chưa lấy được dữ liệu:\n") + chu +
+          String s = String("Đã vào Wi-Fi nhưng chưa lấy được dữ liệu:\n") + chu + " (mã " + String(loi) + ")" +
                      (loi == 401 ? "\n\nChạm vào màn để mở cài đặt và nhập lại token." :
                       loi == 503 ? "\n\nServer chưa bật cửa cho màn hình." :
                       "\n\nServer có thể đang khởi động, màn sẽ tự thử lại.");
