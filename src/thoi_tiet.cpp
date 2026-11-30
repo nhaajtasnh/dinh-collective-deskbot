@@ -13,6 +13,7 @@ static SemaphoreHandle_t khoa;
 static MCThoiTiet moi;
 static bool co_moi = false;
 static char trang_thai[32];
+static volatile int loi_cuoi = 0;   // 0 ổn; >0 mã HTTP; <0 lỗi mạng/JSON
 static const char *THU[] = {"CN", "T2", "T3", "T4", "T5", "T6", "T7"};
 
 // Mã thời tiết WMO → chữ + icon.
@@ -47,17 +48,18 @@ static int thu(const char *s) {
 }
 
 static bool hoi() {
-  if (WiFi.status() != WL_CONNECTED) return false;
+  if (WiFi.status() != WL_CONNECTED) { loi_cuoi = -9; return false; }
   WiFiClient c;
   HTTPClient http;
   http.setTimeout(8000);
-  if (!http.begin(c, URL)) return false;
+  http.useHTTP10(true);   // tránh chunked: ArduinoJson đọc thẳng luồng HTTP (2.0.0 kẹt "đang tải")
+  if (!http.begin(c, URL)) { loi_cuoi = -1; return false; }
   int ma = http.GET();
-  if (ma != 200) { Serial.printf("[thoi-tiet] HTTP %d\n", ma); http.end(); return false; }
+  if (ma != 200) { Serial.printf("[thoi-tiet] HTTP %d\n", ma); loi_cuoi = ma; http.end(); return false; }
   JsonDocument doc;
   DeserializationError e = deserializeJson(doc, http.getStream());
   http.end();
-  if (e) { Serial.printf("[thoi-tiet] JSON %s\n", e.c_str()); return false; }
+  if (e) { Serial.printf("[thoi-tiet] JSON %s\n", e.c_str()); loi_cuoi = -2; return false; }
   MCThoiTiet t;
   int ma_nay = doc["current"]["weather_code"] | 3;
   snprintf(trang_thai, sizeof trang_thai, "%s", chu(ma_nay));
@@ -65,7 +67,7 @@ static bool hoi() {
   t.nhiet = lroundf(doc["current"]["temperature_2m"] | 0.0f);
   JsonArray ngay = doc["daily"]["time"], ma_tt = doc["daily"]["weather_code"];
   JsonArray cao = doc["daily"]["temperature_2m_max"], thap = doc["daily"]["temperature_2m_min"];
-  if (ngay.size() < 8) return false;
+  if (ngay.size() < 8) { loi_cuoi = -3; return false; }
   t.cao = lroundf(cao[0] | 0.0f);
   t.thap = lroundf(thap[0] | 0.0f);
   for (int i = 0; i < 7; i++) {          // 7 ngày SAU hôm nay
@@ -75,7 +77,7 @@ static bool hoi() {
   }
   t.co = true;
   xSemaphoreTake(khoa, portMAX_DELAY);
-  moi = t; co_moi = true;
+  moi = t; co_moi = true; loi_cuoi = 0;
   xSemaphoreGive(khoa);
   Serial.printf("[thoi-tiet] %s %d°C\n", trang_thai, t.nhiet);
   return true;
@@ -100,3 +102,5 @@ bool thoi_tiet_lay(MCThoiTiet &out) {
   xSemaphoreGive(khoa);
   return c;
 }
+
+int thoi_tiet_loi() { return loi_cuoi; }

@@ -30,6 +30,8 @@ thì bo vẫn chạy bản cũ; nạp qua USB vẫn luôn dùng được.
 
 ## Lịch sử
 
+- **2.0.1 (01/12/2026):** thời tiết kẹt "đang tải" → HTTP/1.0 (không chunked) + ghi mã lỗi thay chữ "đang tải";
+  chip: giờ · người gửi/nội dung, 1 dòng có "…" (2.0.0 bị gói dòng nên chỉ thấy số tiền); chấm xanh hạ 1 px.
 - **2.0.0 (01/12/2026):** màn chờ đồng hồ lật (thiết kế ESSENSE/Widgy, chốt 01/12): không chạm 2 phút trên màn
   chính thì vào, chạm để về; có tiền về vẫn ở màn chờ, chip góc phải đổi + vẫn kêu. Giờ 24h qua NTP (múi +7),
   dương lịch + âm lịch (`src/am_lich.cpp`, thuật toán Hồ Ngọc Đức, khớp lịch 2024–2029), thời tiết Hà Nội

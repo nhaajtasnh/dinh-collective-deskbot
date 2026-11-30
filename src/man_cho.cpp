@@ -89,10 +89,10 @@ void mc_tao() {
   l_duong = nhan(man, &font_vn_12b, MUC); lv_obj_set_pos(l_duong, M, HT - 10);
   l_am = nhan(man, &font_vn_11, MO);      lv_obj_set_pos(l_am, M, HT + 5);
   chip = khoi(man, 480 - M - 224, HT - 3, 224, 22, 11, TRANG, LV_OPA_COVER); bong(chip, 6, 1, 30);
-  lv_obj_t *cham_xanh = khoi(chip, 10, 8, 6, 6, 3, 0x34A853, LV_OPA_COVER); (void)cham_xanh;
+  lv_obj_t *cham_xanh = khoi(chip, 10, 9, 6, 6, 3, 0x34A853, LV_OPA_COVER);   // khớp tâm chữ số (void)cham_xanh;
   l_chip_so = nhan(chip, &font_vn_12b, SO);  lv_obj_align(l_chip_so, LV_ALIGN_LEFT_MID, 22, 0);
   l_chip_ct = nhan(chip, &font_vn_11, MO);
-  lv_obj_set_width(l_chip_ct, 120);
+  lv_obj_set_size(l_chip_ct, 120, lv_font_get_line_height(&font_vn_11));   // 1 dòng, dài thì "…"
   lv_label_set_long_mode(l_chip_ct, LV_LABEL_LONG_DOT);
   lv_obj_set_style_text_align(l_chip_ct, LV_TEXT_ALIGN_RIGHT, 0);
   lv_obj_align(l_chip_ct, LV_ALIGN_RIGHT_MID, -10, 0);
@@ -162,6 +162,11 @@ void mc_thoi_tiet(const MCThoiTiet &t) {
     lv_image_set_src(i_tt[i], ICON[t.icon[i]]);
     lv_obj_remove_flag(i_tt[i], LV_OBJ_FLAG_HIDDEN);
   }
+}
+
+void mc_thoi_tiet_loi(const char *chu) {
+  if (lv_label_get_text(l_nhiet)[0]) return;       // đã có dữ liệu cũ thì giữ
+  lv_label_set_text(l_noi, chu);
 }
 
 void mc_tien(const char *so, const char *ct) {

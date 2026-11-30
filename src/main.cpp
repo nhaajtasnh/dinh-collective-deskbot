@@ -308,8 +308,11 @@ static void mc_chip(const TrangThai &tt) {
     if (!tt.gd[i].noi_bo && (k < 0 || tt.gd[i].seq > tt.gd[k].seq)) k = i;
   if (k < 0) { mc_tien("", ""); return; }
   const GiaoDich &g = tt.gd[k];
+  // Giờ trước (luôn thấy), rồi người gửi / nội dung CK — đơn hàng thì nội dung có mã DH.
   String ai = g.nguoi_gui.length() ? g.nguoi_gui : g.noi_dung;
-  mc_tien(so_tien(g.so_tien).c_str(), (ai + " · " + g.gio).c_str());
+  String ct = g.gio.length() ? g.gio : String("");
+  if (ai.length()) ct += (ct.length() ? " · " : "") + ai;
+  mc_tien(so_tien(g.so_tien).c_str(), ct.c_str());
 }
 
 static void mc_ve_gio(bool ep) {
@@ -330,6 +333,15 @@ static void mc_ve_gio(bool ep) {
 static void mc_chay() {
   MCThoiTiet t;
   if (thoi_tiet_lay(t)) mc_thoi_tiet(t);
+  else if (int l = thoi_tiet_loi()) {
+    static int l_cu = 0;
+    if (l != l_cu) {
+      l_cu = l;
+      char s[32];
+      snprintf(s, sizeof s, l == -9 ? "chờ Wi-Fi..." : "lỗi %d, thử lại...", l);
+      mc_thoi_tiet_loi(s);
+    }
+  }
   if (mc_dang_mo()) {
     mc_ve_gio(false);
     if (mc_da_cham()) gd_ve_man_chinh();
