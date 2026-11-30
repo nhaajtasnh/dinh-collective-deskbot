@@ -30,6 +30,9 @@ thì bo vẫn chạy bản cũ; nạp qua USB vẫn luôn dùng được.
 
 ## Lịch sử
 
+- **1.9.7 (30/11/2026):** mọi màn hệ thống chỉ đen/trắng, font Geist Mono bitmap 1-bit (số 0 gạch chéo);
+  logo 庭 = chữ DotGothic16 của nhóm font Hán footer web ở 16 px phóng ×6, bỏ wordmark; màn vào Wi-Fi
+  kiểu terminal (spinner `| / - \`, thanh 60 s, dhcp/rssi, chờ sidebot), chạm màn để đổi Wi-Fi.
 - **1.9.6 (30/11/2026):** splash lúc khởi động (logo 庭, "deskbot by Dinh Collective Co, Ltd.", phiên bản + giờ build)
   và màn cập nhật kiểu terminal (đen/trắng, JetBrains Mono, tiếng Anh, in từng bước + thanh `[####....]`),
   `src/man_he_thong.cpp`. Logo lấy từ `assets/logo/` của repo web (`src/logo_dinh.c`, ảnh A8).

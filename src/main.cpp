@@ -136,13 +136,81 @@ static void mo_cai_dat(const char *ly_do) {
   dang_cai_dat = true;
 }
 
+// ── Màn vào Wi-Fi kiểu terminal (1.9.7) ────────────────────────────────────────
+// Hiện từ lúc vào Wi-Fi tới khi lấy được dữ liệu lần đầu; spinner | / - \ bằng chữ mono.
+static bool man_wifi = false;
+static int d_join = -1, d_get = -1;
+static bool da_vao = false;
+static uint32_t vao_luc = 0;
+
+static void man_wifi_mo() {
+  term_mo("NETWORK", "WI-FI");
+  term_dong("device   %s", "dinh-man-hinh");
+  term_dong("mac      %s", WiFi.macAddress().c_str());
+  term_dong("ssid     %s", cai_dat.wifi_ten.c_str());
+  term_ke();
+  d_join = term_dong("[ |  ] join");
+  d_get = -1;
+  da_vao = false;
+  term_chan("tap screen to change wi-fi. setup opens after 60s.");
+  man_wifi = true;
+}
+
+static void man_wifi_chay() {
+  if (!man_wifi) return;
+  if (!term_dang_mo()) { man_wifi = false; return; }
+  static uint32_t lan = 0;
+  if (millis() - lan < 120) return;
+  lan = millis();
+  static const char quay[] = "|/-\\";
+  char c = quay[(millis() / 120) % 4];
+  uint32_t ms = millis() - bat_dau_wifi;
+  if (!da_vao) {
+    if (WiFi.status() == WL_CONNECTED) {
+      da_vao = true;
+      vao_luc = millis();
+      term_sua(d_join, "[ ok ] join     %lu.%lus", ms / 1000, ms / 100 % 10);
+      term_dong("[ ok ] dhcp     %s", WiFi.localIP().toString().c_str());
+      term_dong("[ ok ] rssi     %d dBm", WiFi.RSSI());
+      d_get = term_dong("[ %c  ] GET /man-hinh/tien-ve", c);
+      term_chan("waiting for sidebot. tap screen to change wi-fi.");
+    } else {
+      char thanh[21];
+      int day = ms >= 60000 ? 20 : (int)(ms * 20 / 60000);
+      for (int k = 0; k < 20; k++) thanh[k] = k < day ? '#' : '.';
+      thanh[20] = 0;
+      term_sua(d_join, "[ %c  ] join     %2lus [%s]", c, ms / 1000, thanh);
+    }
+  } else if (d_get >= 0) {
+    term_sua(d_get, "[ %c  ] GET /man-hinh/tien-ve  %lus", c, (millis() - vao_luc) / 1000);
+  }
+}
+
+// Lấy được dữ liệu lần đầu: in dòng ok, giữ 0,6 s cho kịp nhìn rồi nhường màn chính.
+static void man_wifi_xong() {
+  if (!man_wifi) return;
+  if (d_get >= 0) term_sua(d_get, "[ ok ] GET /man-hinh/tien-ve");
+  term_dong("[ >> ] start");
+  delay(600);
+  man_wifi = false;
+}
+
+// Lỗi khi chưa lấy được lần nào: in một dòng [fail] + gợi ý (tiếng Anh), vẫn thử lại.
+static void man_wifi_loi(int ma) {
+  term_dong("[fail] server %d", ma);
+  term_dong("       %s", ma == 401 ? "token rejected. tap screen to re-enter."
+                        : ma == 503 ? "display endpoint closed on server."
+                        : "server waking up. retrying...");
+  if (d_get >= 0) d_get = term_dong("[ |  ] GET /man-hinh/tien-ve");
+}
+
 static void vao_wifi() {
   WiFi.mode(WIFI_STA);
   WiFi.setHostname("dinh-man-hinh");
   WiFi.setAutoReconnect(true);
   WiFi.begin(cai_dat.wifi_ten.c_str(), cai_dat.wifi_mk.c_str());
   bat_dau_wifi = millis();
-  gd_dang_ket_noi(cai_dat.wifi_ten);
+  man_wifi_mo();
 }
 
 static String trang_thai_cn;          // dòng "Cập nhật: …" trên bảng Thông tin
@@ -166,8 +234,9 @@ static void kiem_tra_cap_nhat() {
     // Màn terminal: in từng bước đang chạy (tiếng Anh, đen/trắng).
     const esp_partition_t *dang = esp_ota_get_running_partition();
     const esp_partition_t *toi = esp_ota_get_next_update_partition(nullptr);
+    man_wifi = false;                  // màn terminal chuyển sang việc cập nhật
     char phai[32]; snprintf(phai, sizeof phai, "v%s > v%s", PHIEN_BAN, pb);
-    term_mo(phai);
+    term_mo("FIRMWARE UPDATE", phai);
     term_dong("device   %s  esp32-s3 16M/8M", WiFi.getHostname());
     term_dong("running  v%s  %s", PHIEN_BAN, GIO_RA_BAN[0] ? GIO_RA_BAN : "local build");
     term_dong("target   v%s", pb);
@@ -292,6 +361,7 @@ void loop() {
 
   TrangThai tt;
   if (tien_ve_lay(tt)) {
+    man_wifi_xong();
     int moi = -1, so_moi = 0;
     if (tt.phien != phien_cu) {
       // Lần đầu, hoặc server vừa khởi động lại: đồng bộ, không kêu.
@@ -325,11 +395,15 @@ void loop() {
                      (loi == 401 ? "\n\nChạm vào màn để mở cài đặt và nhập lại token." :
                       loi == 503 ? "\n\nServer chưa bật cửa cho màn hình." :
                       "\n\nServer có thể đang khởi động, màn sẽ tự thử lại.");
-          gd_bao_loi_cho(s.c_str());
+          if (man_wifi) man_wifi_loi(loi);
+          else gd_bao_loi_cho(s.c_str());
         }
       }
     }
   }
+
+  man_wifi_chay();
+  if (man_wifi && term_da_cham()) { man_wifi = false; mo_cai_dat("Đổi Wi-Fi hoặc token."); return; }
 
   switch (gd_su_kien()) {
     case SK_DOI_TIENG:
