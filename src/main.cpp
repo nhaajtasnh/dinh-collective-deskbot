@@ -16,11 +16,30 @@
 #include "chup_man.h"
 #include "cap_nhat.h"
 #include "esp_system.h"
+#include "esp_core_dump.h"
 #include "esp_heap_caps.h"
 
 // Bắt tay TLS (kiểm chứng chỉ bằng bộ CA đầy đủ) + HTTPUpdate chạy trong loop(): 8 KB mặc định
 // là sát nút. 1.8 có lần bấm "Cập nhật" xong bo tự khởi động lại; nghi tràn stack.
 SET_LOOP_TASK_STACK_SIZE(16 * 1024);
+
+// Bo crash / bị watchdog thì ESP-IDF ghi core dump vào phân vùng "coredump" trên flash. Đọc
+// tóm tắt (task gây lỗi + địa chỉ lệnh) để hiện lên bảng Thông tin và Serial — giải mã bằng
+// firmware.elf của đúng Release đó: xtensa-esp32s3-elf-addr2line -pfiaC -e firmware.elf <địa chỉ>.
+static String tom_tat_crash() {
+  esp_core_dump_summary_t *s = (esp_core_dump_summary_t *)calloc(1, sizeof(esp_core_dump_summary_t));
+  if (!s) return "";
+  String r;
+  if (esp_core_dump_get_summary(s) == ESP_OK) {
+    char dong[200];
+    int n = snprintf(dong, sizeof dong, "task %s pc %08lx bt", s->exc_task, (unsigned long)s->exc_pc);
+    for (uint32_t i = 0; i < s->exc_bt_info.depth && i < 8 && n < (int)sizeof dong - 10; i++)
+      n += snprintf(dong + n, sizeof dong - n, " %08lx", (unsigned long)s->exc_bt_info.bt[i]);
+    r = dong;
+  }
+  free(s);
+  return r;
+}
 
 // Lý do lần khởi động này — hiện ở dòng "Cập nhật" để biết bo vừa crash hay chỉ mất điện.
 static const char *ly_do_khoi_dong() {
@@ -140,8 +159,10 @@ static void kiem_tra_cap_nhat() {
   else if (r == CN_LOI) trang_thai_cn = String(cap_nhat_loi());
   else {
     char chu[160];
-    snprintf(chu, sizeof chu, "Lên bản %d.%d. Khoảng 1 phút, xong màn tự khởi động lại.\n\nĐừng rút điện lúc này.",
-             so / 10, so % 10);
+    char pb[16];
+    if (so >= 100) snprintf(pb, sizeof pb, "%d.%d.%d", so / 100, so / 10 % 10, so % 10);
+    else snprintf(pb, sizeof pb, "%d.%d", so / 10, so % 10);
+    snprintf(chu, sizeof chu, "Lên bản %s. Khoảng 1 phút, xong màn tự khởi động lại.\n\nRút điện lúc này cũng không hỏng: bo giữ bản cũ.", pb);
     gd_bao_cap_nhat("Đang cập nhật…", chu);
     chup_man_tat();
     cap_nhat_cai();                    // thành công thì không quay lại đây
@@ -177,7 +198,12 @@ static void chinh_do_sang(const String &hhmm) {
 // ── Chạy ────────────────────────────────────────────────────────────────────
 void setup() {
   Serial.begin(115200);
-  if (const char *ld = ly_do_khoi_dong()) ghi_chu_kd = String("lần trước bo ") + ld;
+  if (const char *ld = ly_do_khoi_dong()) {
+    ghi_chu_kd = String("lần trước bo ") + ld;
+    String cd = tom_tat_crash();
+    if (cd.length()) ghi_chu_kd += " · " + cd;
+    Serial.println("[khoi-dong] " + ghi_chu_kd);
+  }
   cai_dat_doc();
   Wire.begin(I2C_SDA, I2C_SCL, 100000);   // 100 kHz như driver cảm ứng Sitronix
 

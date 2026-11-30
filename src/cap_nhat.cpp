@@ -1,6 +1,7 @@
 #include "cap_nhat.h"
 #include "cau_hinh.h"
 #include "tien_ve.h"
+#include "giao_dien.h"
 #include "esp_heap_caps.h"
 #include <WiFi.h>
 #include <NetworkClientSecure.h>
@@ -58,6 +59,11 @@ bool cap_nhat_cai() {
   dat_ca(c);
   httpUpdate.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);
   httpUpdate.rebootOnUpdate(true);
+  httpUpdate.onProgress([](int da, int tong) {
+    static int cu = -1;
+    int pt = tong > 0 ? (int)((int64_t)da * 100 / tong) : 0;
+    if (pt / 2 != cu) { cu = pt / 2; gd_tien_do_cap_nhat(pt); }   // vẽ lại mỗi 2%
+  });
   t_httpUpdate_return r = httpUpdate.update(c, String(OTA_GOC) + "firmware.bin");
   // Tới được đây là không thành công (thành công thì bo đã khởi động lại).
   if (r == HTTP_UPDATE_FAILED) {

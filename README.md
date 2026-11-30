@@ -30,6 +30,9 @@ thì bo vẫn chạy bản cũ; nạp qua USB vẫn luôn dùng được.
 
 ## Lịch sử
 
+- **1.9.1 (30/11/2026):** 1.9 tự khởi động lại vì watchdog lúc 22:26. Bo crash/treo thì dòng
+  "Cập nhật" trên bảng Thông tin kèm tóm tắt core dump (task + địa chỉ lệnh); Release kèm
+  `firmware.elf` để giải mã. Thanh tiến trình % khi tải bản mới. Phiên bản đổi sang 3 chữ số (`FW_SO` 191 = 1.9.1).
 - **1.9 (30/11/2026):** stack của loop() 8 → 16 KB (1.8 có lần bấm "Cập nhật" xong tự khởi động
   lại). Dòng "Cập nhật" trên bảng Thông tin báo nếu lần khởi động trước là do crash/treo/sụt nguồn.
   Bản đầu tiên tới bo qua mạng.

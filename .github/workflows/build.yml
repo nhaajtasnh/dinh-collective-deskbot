@@ -37,7 +37,7 @@ jobs:
         run: |
           SO=$(grep -E '^#define FW_SO' src/cau_hinh.h | awk '{print $3}')
           PB=$(grep -E '^#define PHIEN_BAN' src/cau_hinh.h | sed -E 's/.*"(.*)".*/\1/')
-          MONG=$((SO / 10)).$((SO % 10))
+          if [ "$SO" -ge 100 ]; then MONG=$((SO / 100)).$((SO / 10 % 10)).$((SO % 10)); else MONG=$((SO / 10)).$((SO % 10)); fi
           if [ "$PB" != "$MONG" ]; then
             echo "::error::PHIEN_BAN ($PB) phải khớp FW_SO ($SO → $MONG) trong src/cau_hinh.h"; exit 1
           fi
@@ -58,7 +58,8 @@ jobs:
           fi
           mkdir dist
           cp .pio/build/es3c35p/firmware.bin dist/firmware.bin
+          cp .pio/build/es3c35p/firmware.elf dist/firmware.elf   # để giải mã địa chỉ crash
           echo "${{ steps.ver.outputs.so }}" > dist/phien-ban.txt
-          gh release create "$TAG" dist/firmware.bin dist/phien-ban.txt \
+          gh release create "$TAG" dist/firmware.bin dist/phien-ban.txt dist/firmware.elf \
             --title "Màn tiền về $TAG" --notes "Commit ${GITHUB_SHA::7}. Các màn tự cập nhật trong vòng 6 giờ, hoặc bấm Cập nhật ở bảng Thông tin." --latest
 

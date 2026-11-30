@@ -344,6 +344,27 @@ void gd_dat_thong_tin(const ThongTin &t) {
   lv_label_set_text(l_ma, t.chup_ma.c_str());
 }
 
+// Thanh tiến trình tải bản mới (tạo lần đầu dùng, nằm dưới màn chờ).
+static lv_obj_t *thanh_cn, *l_phan_tram;
+void gd_tien_do_cap_nhat(int phan_tram) {
+  if (!thanh_cn) {
+    thanh_cn = lv_bar_create(man_cho);
+    lv_obj_set_size(thanh_cn, 432, 10);
+    lv_obj_set_pos(thanh_cn, 24, 262);
+    lv_obj_set_style_bg_color(thanh_cn, C_KE_DAM, LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(thanh_cn, LV_OPA_COVER, LV_PART_MAIN);
+    lv_obj_set_style_bg_color(thanh_cn, C_XANH, LV_PART_INDICATOR);
+    lv_obj_set_style_radius(thanh_cn, 5, LV_PART_MAIN);
+    lv_obj_set_style_radius(thanh_cn, 5, LV_PART_INDICATOR);
+    l_phan_tram = nhan(man_cho, &font_vn_16b, C_CHU, 24, 282, 432);
+  }
+  lv_obj_clear_flag(thanh_cn, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_clear_flag(l_phan_tram, LV_OBJ_FLAG_HIDDEN);
+  lv_bar_set_value(thanh_cn, phan_tram, LV_ANIM_OFF);
+  lv_label_set_text_fmt(l_phan_tram, "Đã tải %d%%", phan_tram);
+  lv_refr_now(nullptr);
+}
+
 void gd_bao_cap_nhat(const char *tieu_de, const char *chu) {
   lv_obj_add_flag(bang_tt, LV_OBJ_FLAG_HIDDEN);
   lv_label_set_text(l_cho_tieu_de, tieu_de);
