@@ -30,6 +30,10 @@ thì bo vẫn chạy bản cũ; nạp qua USB vẫn luôn dùng được.
 
 ## Lịch sử
 
+- **2.0.2 (01/12/2026):** màn chính kiểu ESSENSE Gray: thẻ "Tiền về hôm nay" (tổng, số lượt, 6 khoản gần nhất)
+  + lưới app 3×3 (icon ESSENSE, `src/icon_app.c` từ `scripts/app_icons.py`) + nút "Chờ" + loa. App Cài đặt = danh
+  sách iOS (độ sáng, âm thanh, xoay, Wi-Fi, cập nhật); app Hệ thống = thông tin + QR chụp màn; app Thời tiết mở màn
+  chờ; Đèn/Quỹ/Lịch/Đơn hàng/Hoá đơn báo "sắp có". Bỏ dock; chạm vào màn chính không còn mở bảng Thông tin.
 - **2.0.1 (01/12/2026):** thời tiết kẹt "đang tải" → HTTP/1.0 (không chunked) + ghi mã lỗi thay chữ "đang tải";
   chip: giờ · người gửi/nội dung, 1 dòng có "…" (2.0.0 bị gói dòng nên chỉ thấy số tiền); chấm xanh hạ 1 px.
 - **2.0.0 (01/12/2026):** màn chờ đồng hồ lật (thiết kế ESSENSE/Widgy, chốt 01/12): không chạm 2 phút trên màn

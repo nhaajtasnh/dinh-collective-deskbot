@@ -152,103 +152,223 @@ static void keo_sang(lv_event_t *e) {
   ham_do_sang(lv_slider_get_value(tr_sang), tha);
 }
 
+// ── Kiểu ESSENSE Gray (2.0) cho màn chính / Cài đặt / Hệ thống ─────────────────
+#define E_NEN   lv_color_hex(0xDDDDDD)
+#define E_MUC   lv_color_hex(0x42423F)
+#define E_SO    lv_color_hex(0x222221)
+#define E_MO    lv_color_hex(0x7C7C78)
+#define E_KE    lv_color_hex(0xEEEEEC)
+#define E_XANH  lv_color_hex(0x3A7553)
+LV_FONT_DECLARE(font_vn_11);
+LV_FONT_DECLARE(font_vn_12b);
+LV_FONT_DECLARE(font_tien_28b);
+LV_FONT_DECLARE(font_td_26b);
+extern "C" const lv_image_dsc_t app_quy_52, app_lich_52, app_cai_dat_52, app_don_hang_52, app_hoa_don_52,
+    app_thoi_tiet_52, app_den_52, app_he_thong_52, app_cai_dat_30, app_den_30, app_don_hang_30,
+    app_thoi_tiet_30, app_he_thong_30;
+
+static lv_obj_t *man_cd, *the_tien, *l_toast, *l_tieng_cd, *l_wifi_cd, *l_cn_cd;
+static uint32_t het_toast = 0;
+static const int SO_DONG = 6;
+
+static void bong_nhe(lv_obj_t *o, int rong, int y, lv_opa_t opa) {
+  lv_obj_set_style_shadow_color(o, E_MUC, 0);
+  lv_obj_set_style_shadow_width(o, rong, 0);
+  lv_obj_set_style_shadow_offset_y(o, y, 0);
+  lv_obj_set_style_shadow_opa(o, opa, 0);
+}
+
+// Viên thuốc bấm được (nút "Chờ", loa): nền trắng, bo tròn, tối đi khi nhấn.
+static lv_obj_t *vien(lv_obj_t *cha, int x, int y, int w, int h, lv_event_cb_t cb) {
+  lv_obj_t *o = khoi(cha, x, y, w, h, lv_color_white(), h / 2);
+  lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_ext_click_area(o, 8);
+  lv_obj_set_style_bg_color(o, lv_color_hex(0xEEEEEC), LV_STATE_PRESSED);
+  bong_nhe(o, 6, 1, 30);
+  lv_obj_add_event_cb(o, cb, LV_EVENT_CLICKED, nullptr);
+  return o;
+}
+
+static void toast(const char *chu) {
+  lv_label_set_text(l_toast, chu);
+  lv_obj_remove_flag(l_toast, LV_OBJ_FLAG_HIDDEN);
+  het_toast = millis() + 2000;
+}
+
 static void mo_tt(lv_event_t *) { lv_obj_remove_flag(bang_tt, LV_OBJ_FLAG_HIDDEN); }
 static void dong_tt(lv_event_t *) { lv_obj_add_flag(bang_tt, LV_OBJ_FLAG_HIDDEN); }
 static void bam_tieng(lv_event_t *e) { su_kien = SK_DOI_TIENG; lv_event_stop_bubbling(e); }
 static void bam_xoay(lv_event_t *) { su_kien = SK_XOAY; }
 static void bam_wifi(lv_event_t *) { su_kien = SK_CAI_LAI_WIFI; }
 static void bam_cap_nhat(lv_event_t *) { su_kien = SK_CAP_NHAT; }
+static void bam_cho(lv_event_t *) { su_kien = SK_MAN_CHO; }
+static void mo_cd(lv_event_t *) { lv_screen_load(man_cd); }
+static void ve_chinh(lv_event_t *) { lv_screen_load(man_chinh); }
+static void sap_co(lv_event_t *e) {
+  char b[48];
+  snprintf(b, sizeof b, "%s: sắp có", (const char *)lv_event_get_user_data(e));
+  toast(b);
+}
+
+// Một ô app: icon 52 px bo góc + nhãn dưới.
+static void o_app(int i, const lv_image_dsc_t *icon, const char *ten, lv_event_cb_t cb) {
+  int c = i % 3, r = i / 3, x = 236 + c * 76, y = 40 + r * 88;
+  lv_obj_t *o = khoi(man_chinh, x, y, 76, 80, E_NEN, 12);
+  lv_obj_set_style_bg_opa(o, LV_OPA_TRANSP, 0);
+  lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_style_bg_opa(o, LV_OPA_20, LV_STATE_PRESSED);
+  lv_obj_set_style_bg_color(o, lv_color_white(), LV_STATE_PRESSED);
+  lv_obj_add_event_cb(o, cb, LV_EVENT_CLICKED, (void *)ten);
+  lv_obj_t *im = lv_image_create(o);
+  lv_image_set_src(im, icon);
+  lv_obj_set_pos(im, 12, 2);
+  bong_nhe(im, 8, 2, 40);
+  lv_obj_t *l = nhan(o, &font_vn_11, E_MUC, 0, 60, 76);
+  lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
+  lv_label_set_text(l, ten);
+}
+
+static lv_obj_t *the_ten[SO_DONG], *the_so[SO_DONG], *the_ke[SO_DONG];
+
+// Một hàng Cài đặt kiểu iOS: icon 30 + tên + giá trị xám "›" (hoặc thanh trượt).
+static lv_obj_t *hang_cd(lv_obj_t *nhom, int i, const lv_image_dsc_t *icon, const char *ten, lv_event_cb_t cb, lv_obj_t **gia_tri) {
+  int y = i * 46;
+  lv_obj_t *h = khoi(nhom, 0, y, 448, 46, lv_color_white(), 0);
+  lv_obj_set_style_bg_opa(h, LV_OPA_TRANSP, 0);
+  if (cb) {
+    lv_obj_add_flag(h, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_style_bg_opa(h, LV_OPA_COVER, LV_STATE_PRESSED);
+    lv_obj_set_style_bg_color(h, lv_color_hex(0xEEEEEC), LV_STATE_PRESSED);
+    lv_obj_add_event_cb(h, cb, LV_EVENT_CLICKED, nullptr);
+  }
+  if (i) khoi(h, 54, 0, 394, 1, E_KE, 0);
+  lv_obj_t *im = lv_image_create(h);
+  lv_image_set_src(im, icon);
+  lv_obj_set_pos(im, 12, 8);
+  lv_obj_t *l = nhan(h, &font_vn_16, E_SO, 54, 13);
+  lv_label_set_text(l, ten);
+  if (gia_tri) {
+    *gia_tri = nhan(h, &font_vn_14, E_MO, 200, 14, 234);
+    lv_obj_set_style_text_align(*gia_tri, LV_TEXT_ALIGN_RIGHT, 0);
+  }
+  return h;
+}
 
 void gd_tao() {
-  // ── Màn chính ────────────────────────────────────────────────────────────
+  // ── Màn chính (2.0): đầu màn · thẻ tiền về hôm nay (trái) · lưới app 3×3 (phải) ──
   man_chinh = man_moi();
-  lv_obj_add_flag(man_chinh, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_add_event_cb(man_chinh, mo_tt, LV_EVENT_CLICKED, nullptr);
+  lv_obj_set_style_bg_color(man_chinh, E_NEN, 0);
 
-  // Hàng đầu: tiêu đề · chấm mạng + giờ · nút loa
-  l_tieu_de = nhan(man_chinh, &font_vn_16, C_MO, 16, 12, 320);
-  lv_label_set_text(l_tieu_de, "Tiền về hôm nay");
-  cham_mang = khoi(man_chinh, 356, 19, 8, 8, C_NHAT, LV_RADIUS_CIRCLE);
-  l_gio = nhan(man_chinh, &font_vn_16, C_MO, 370, 12);
-  l_tieng = lv_label_create(man_chinh);          // vùng chạm rộng quanh biểu tượng
-  lv_obj_set_style_text_font(l_tieng, &lv_font_montserrat_14, 0);
-  lv_obj_set_style_text_color(l_tieng, C_MO, 0);
-  lv_obj_set_style_pad_all(l_tieng, 12, 0);
-  lv_obj_set_style_radius(l_tieng, 6, 0);
-  lv_obj_set_style_bg_color(l_tieng, C_CALLOUT, LV_STATE_PRESSED);
-  lv_obj_set_style_bg_opa(l_tieng, LV_OPA_COVER, LV_STATE_PRESSED);
-  lv_obj_set_pos(l_tieng, 428, 1);
-  lv_obj_add_flag(l_tieng, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_add_event_cb(l_tieng, bam_tieng, LV_EVENT_CLICKED, nullptr);
-  lv_label_set_text(l_tieng, LV_SYMBOL_VOLUME_MAX);
-
-  // Tổng — chữ to như tiêu đề trang Notion
-  l_tong = nhan(man_chinh, &font_so_56, C_CHU, 13, 38);
-  lv_label_set_text(l_tong, "0đ");
-
-  // Hàng tag: "9 lượt" + dòng chẩn đoán nhạt bên phải
-  tag_luot = the_tag(man_chinh, 16, 102, "", &l_luot);
-  l_chan = nhan(man_chinh, &font_vn_14, C_NHAT, 150, 104, 314);
-  lv_obj_set_style_text_align(l_chan, LV_TEXT_ALIGN_RIGHT, 0);
+  l_gio = nhan(man_chinh, &font_vn_12b, E_MUC, 16, 9);
+  cham_mang = khoi(man_chinh, 62, 13, 6, 6, C_NHAT, LV_RADIUS_CIRCLE);
+  l_chan = nhan(man_chinh, &font_vn_11, E_MO, 76, 10, 250);
   lv_label_set_text(l_chan, "v" PHIEN_BAN);
+  lv_obj_t *nut_tieng = vien(man_chinh, 362, 5, 34, 22, bam_tieng);
+  l_tieng = lv_label_create(nut_tieng);
+  lv_obj_set_style_text_font(l_tieng, &lv_font_montserrat_14, 0);
+  lv_obj_set_style_text_color(l_tieng, E_MUC, 0);
+  lv_obj_center(l_tieng);
+  lv_label_set_text(l_tieng, LV_SYMBOL_VOLUME_MAX);
+  lv_obj_t *nut_cho = vien(man_chinh, 404, 5, 60, 22, bam_cho);
+  lv_obj_t *l_cho_nut = nhan(nut_cho, &font_vn_12b, E_MUC, 0, 0);
+  lv_label_set_text(l_cho_nut, "Chờ");
+  lv_obj_center(l_cho_nut);
 
-  // Callout khoản mới nhất
-  the_moi = khoi(man_chinh, 12, 132, 456, 82, C_CALLOUT);
-  l_moi_tien = nhan(the_moi, &font_vn_28, C_OK, 14, 6, 428);
-  l_moi_ten = nhan(the_moi, &font_vn_16, C_CHU, 14, 40, 428);
-  l_moi_phu = nhan(the_moi, &font_vn_14, C_MO, 14, 60, 428);
-  lv_label_set_text(l_moi_tien, "Chưa có khoản nào hôm nay");
-
-  // "Database": 4 dòng kẻ mảnh
-  for (int i = 0; i < 4; i++) {
-    int y = 222 + i * 24;
-    ke[i] = khoi(man_chinh, 16, y, 448, 1, C_KE, 0);
-    dong[i][0] = nhan(man_chinh, &font_vn_14, C_NHAT, 16, y + 4);
-    dong[i][1] = nhan(man_chinh, &font_vn_16b, C_CHU, 62, y + 3, 126);
-    tag_nb[i] = the_tag(man_chinh, 196, y + 3, "Nội bộ");
-    lv_obj_add_flag(tag_nb[i], LV_OBJ_FLAG_HIDDEN);
-    dong[i][2] = nhan(man_chinh, &font_vn_14, C_MO, 196, y + 4, 268);
+  the_tien = khoi(man_chinh, 16, 38, 208, 266, lv_color_white(), 22);
+  bong_nhe(the_tien, 16, 3, 45);
+  the_moi = the_tien;                          // nháy xanh khi có khoản mới
+  l_tieu_de = nhan(the_tien, &font_vn_14, E_MO, 16, 14, 176);
+  lv_label_set_text(l_tieu_de, "Tiền về hôm nay");
+  l_tong = nhan(the_tien, &font_tien_28b, E_SO, 15, 34, 180);
+  lv_label_set_text(l_tong, "0đ");
+  l_luot = nhan(the_tien, &font_vn_11, E_MO, 16, 70, 176);
+  for (int i = 0; i < SO_DONG; i++) {
+    int y = 96 + i * 28;
+    the_ke[i] = khoi(the_tien, 16, y - 7, 176, 1, E_KE, 0);
+    the_ten[i] = nhan(the_tien, &font_vn_14, E_MUC, 16, y, 84);
+    the_so[i] = nhan(the_tien, &font_vn_12b, E_XANH, 100, y + 1, 92);
+    lv_obj_set_style_text_align(the_so[i], LV_TEXT_ALIGN_RIGHT, 0);
   }
 
-  // Bảng thông tin, ẩn sẵn — một "trang" Notion phủ lên màn chính
-  bang_tt = khoi(man_chinh, 0, 0, 480, 320, C_NEN, 0);
+  o_app(0, &app_den_52, "Đèn", sap_co);
+  o_app(1, &app_cai_dat_52, "Cài đặt", mo_cd);
+  o_app(2, &app_quy_52, "Quỹ", sap_co);
+  o_app(3, &app_lich_52, "Lịch", sap_co);
+  o_app(4, &app_don_hang_52, "Đơn hàng", sap_co);
+  o_app(5, &app_hoa_don_52, "Hoá đơn", sap_co);
+  o_app(6, &app_thoi_tiet_52, "Thời tiết", bam_cho);
+  o_app(7, &app_he_thong_52, "Hệ thống", mo_tt);
+
+  l_toast = nhan(man_chinh, &font_vn_12b, lv_color_white(), 0, 0);
+  lv_obj_set_style_bg_color(l_toast, E_MUC, 0);
+  lv_obj_set_style_bg_opa(l_toast, LV_OPA_COVER, 0);
+  lv_obj_set_style_radius(l_toast, 12, 0);
+  lv_obj_set_style_pad_hor(l_toast, 14, 0);
+  lv_obj_set_style_pad_ver(l_toast, 5, 0);
+  lv_obj_align(l_toast, LV_ALIGN_BOTTOM_MID, 114, -10);
+  lv_obj_add_flag(l_toast, LV_OBJ_FLAG_HIDDEN);
+
+  // ── Hệ thống (app): thông tin + QR chụp màn, phủ lên màn chính ──
+  bang_tt = khoi(man_chinh, 0, 0, 480, 320, E_NEN, 0);
   lv_obj_add_flag(bang_tt, LV_OBJ_FLAG_CLICKABLE);       // nuốt chạm, không lọt xuống màn chính
-  lv_obj_t *tt_td = nhan(bang_tt, &font_vn_28, C_CHU, 20, 12);
-  lv_label_set_text(tt_td, "Thông tin");
-  l_tt = nhan(bang_tt, &font_vn_16, C_CHU, 20, 56, 316);
+  lv_obj_t *tt_ve = nhan(bang_tt, &font_vn_14, C_XANH, 16, 10);
+  lv_label_set_text(tt_ve, "‹ Màn chính");
+  lv_obj_add_flag(tt_ve, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_ext_click_area(tt_ve, 10);
+  lv_obj_add_event_cb(tt_ve, dong_tt, LV_EVENT_CLICKED, nullptr);
+  lv_obj_t *tt_td = nhan(bang_tt, &font_td_26b, E_SO, 16, 30);
+  lv_label_set_text(tt_td, "Hệ thống");
+  lv_obj_t *tt_nhom = khoi(bang_tt, 16, 72, 448, 232, lv_color_white(), 14);
+  l_tt = nhan(tt_nhom, &font_vn_14, E_SO, 16, 14, 290);
   cho_xuong_dong(l_tt);
-  // QR mở trang chụp màn: quét bằng iPhone rồi chuyển sang Mac (Handoff/AirDrop),
-  // hoặc gõ tay địa chỉ ngắn + mã 4 số ghi ngay dưới.
-  qr_chup = lv_qrcode_create(bang_tt);
+  // QR mở trang chụp màn: quét bằng iPhone rồi chuyển sang Mac, hoặc gõ tay địa chỉ + mã 4 số.
+  qr_chup = lv_qrcode_create(tt_nhom);
   lv_qrcode_set_size(qr_chup, 112);
-  lv_qrcode_set_dark_color(qr_chup, C_CHU);
-  lv_qrcode_set_light_color(qr_chup, C_NEN);
-  lv_obj_set_pos(qr_chup, 348, 18);
-  l_qr = nhan(bang_tt, &font_vn_14, C_MO, 340, 136, 128);
+  lv_qrcode_set_dark_color(qr_chup, E_SO);
+  lv_qrcode_set_light_color(qr_chup, lv_color_white());
+  lv_obj_set_pos(qr_chup, 320, 16);
+  l_qr = nhan(tt_nhom, &font_vn_11, E_MO, 312, 134, 128);
   lv_obj_set_style_text_align(l_qr, LV_TEXT_ALIGN_CENTER, 0);
   lv_label_set_text(l_qr, "Mã chụp màn");
-  l_ma = nhan(bang_tt, &font_vn_28, C_CHU, 340, 154, 128);
+  l_ma = nhan(tt_nhom, &font_vn_28, E_SO, 312, 150, 128);
   lv_obj_set_style_text_align(l_ma, LV_TEXT_ALIGN_CENTER, 0);
-  lv_label_set_text(nhan(bang_tt, &font_vn_14, C_MO, 340, 200, 128), "Độ sáng");
-  tr_sang = lv_slider_create(bang_tt);
-  lv_obj_set_size(tr_sang, 112, 10);
-  lv_obj_set_pos(tr_sang, 346, 230);
+  lv_obj_add_flag(bang_tt, LV_OBJ_FLAG_HIDDEN);
+
+  // ── Cài đặt (app) kiểu danh sách iOS ──
+  man_cd = man_moi();
+  lv_obj_set_style_bg_color(man_cd, E_NEN, 0);
+  lv_obj_t *cd_ve = nhan(man_cd, &font_vn_14, C_XANH, 16, 10);
+  lv_label_set_text(cd_ve, "‹ Màn chính");
+  lv_obj_add_flag(cd_ve, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_ext_click_area(cd_ve, 10);
+  lv_obj_add_event_cb(cd_ve, ve_chinh, LV_EVENT_CLICKED, nullptr);
+  lv_obj_t *cd_td = nhan(man_cd, &font_td_26b, E_SO, 16, 30);
+  lv_label_set_text(cd_td, "Cài đặt");
+  lv_obj_t *nhom = khoi(man_cd, 16, 72, 448, 230, lv_color_white(), 14);
+  lv_obj_set_style_clip_corner(nhom, true, 0);
+  hang_cd(nhom, 0, &app_cai_dat_30, "Độ sáng", nullptr, nullptr);
+  tr_sang = lv_slider_create(nhom);
+  lv_obj_set_size(tr_sang, 150, 6);
+  lv_obj_set_pos(tr_sang, 448 - 16 - 150, 20);
   lv_slider_set_range(tr_sang, 10, 100);
-  lv_obj_set_ext_click_area(tr_sang, 14);
-  lv_obj_set_style_bg_color(tr_sang, C_KE_DAM, LV_PART_MAIN);
+  lv_obj_set_ext_click_area(tr_sang, 16);
+  lv_obj_set_style_bg_color(tr_sang, lv_color_hex(0xE3E3E1), LV_PART_MAIN);
   lv_obj_set_style_bg_opa(tr_sang, LV_OPA_COVER, LV_PART_MAIN);
-  lv_obj_set_style_bg_color(tr_sang, C_XANH, LV_PART_INDICATOR);
-  lv_obj_set_style_bg_color(tr_sang, C_NEN, LV_PART_KNOB);
-  lv_obj_set_style_border_color(tr_sang, C_KE_DAM, LV_PART_KNOB);
-  lv_obj_set_style_border_width(tr_sang, 1, LV_PART_KNOB);
-  lv_obj_set_style_pad_all(tr_sang, 5, LV_PART_KNOB);
+  lv_obj_set_style_bg_color(tr_sang, E_MUC, LV_PART_INDICATOR);
+  lv_obj_set_style_bg_color(tr_sang, lv_color_white(), LV_PART_KNOB);
+  lv_obj_set_style_pad_all(tr_sang, 7, LV_PART_KNOB);
+  lv_obj_set_style_shadow_width(tr_sang, 6, LV_PART_KNOB);
+  lv_obj_set_style_shadow_opa(tr_sang, 60, LV_PART_KNOB);
+  lv_obj_set_style_shadow_color(tr_sang, E_MUC, LV_PART_KNOB);
   lv_obj_add_event_cb(tr_sang, keo_sang, LV_EVENT_VALUE_CHANGED, nullptr);
   lv_obj_add_event_cb(tr_sang, keo_sang, LV_EVENT_RELEASED, nullptr);
-  nut(bang_tt, "Xoay 180°", 12, 262, 108, false, bam_xoay);
-  nut(bang_tt, "Đổi Wi-Fi", 128, 262, 108, false, bam_wifi);
-  nut(bang_tt, "Cập nhật", 244, 262, 108, false, bam_cap_nhat);
-  nut(bang_tt, "Đóng", 360, 262, 108, true, dong_tt);
-  lv_obj_add_flag(bang_tt, LV_OBJ_FLAG_HIDDEN);
+  hang_cd(nhom, 1, &app_den_30, "Âm thanh", bam_tieng, &l_tieng_cd);
+  lv_obj_t *l_xoay;
+  hang_cd(nhom, 2, &app_don_hang_30, "Xoay màn hình", bam_xoay, &l_xoay);
+  lv_label_set_text(l_xoay, "Lật 180°  ›");
+  hang_cd(nhom, 3, &app_thoi_tiet_30, "Wi-Fi", bam_wifi, &l_wifi_cd);
+  hang_cd(nhom, 4, &app_he_thong_30, "Cập nhật", bam_cap_nhat, &l_cn_cd);
+  lv_label_set_text(l_cn_cd, "v" PHIEN_BAN "  ›");
 
   // ── Màn chờ Wi-Fi ────────────────────────────────────────────────────────
   man_cho = man_moi();
@@ -319,47 +439,33 @@ static String dong_phu(const GiaoDich &g) {
 }
 
 void gd_cap_nhat(const TrangThai &tt, int moi_idx) {
-  if (lv_screen_active() != man_chinh && !mc_dang_mo()) lv_screen_load(man_chinh);   // màn chờ: ở yên
+  lv_obj_t *dang = lv_screen_active();
+  if (dang != man_chinh && dang != man_cd && !mc_dang_mo()) lv_screen_load(man_chinh);   // màn chờ/Cài đặt: ở yên
   lv_label_set_text(l_gio, tt.bay_gio.c_str());
   lv_label_set_text(l_tong, tien(tt.tong_hom_nay).c_str());
   String sl = String(tt.so_luot) + " lượt";
-  if (tt.tong_co_the_thieu) sl += " · tổng có thể thiếu, đang nạp lại";
+  if (tt.tong_co_the_thieu) sl += " · tổng có thể thiếu";
+  else if (tt.n && tt.gd[0].gio.length()) sl += " · mới nhất " + tt.gd[0].gio;
   lv_label_set_text(l_luot, sl.c_str());
-  lv_obj_set_style_bg_color(tag_luot, tt.tong_co_the_thieu ? C_CAM_NEN : C_TAG, 0);
-  lv_obj_set_style_text_color(l_luot, tt.tong_co_the_thieu ? C_CAM : C_CHU, 0);
-
-  if (tt.n == 0) {
-    lv_label_set_text(l_moi_tien, "Chưa có khoản nào");
-    lv_obj_set_style_text_color(l_moi_tien, C_NHAT, 0);
-    lv_label_set_text(l_moi_ten, "");
-    lv_label_set_text(l_moi_phu, "");
-  } else {
-    const GiaoDich &g = tt.gd[0];
-    lv_label_set_text(l_moi_tien, tien(g.so_tien, true).c_str());
-    String ten = g.nguoi_gui.length() ? g.nguoi_gui + " · " + g.noi_dung : g.noi_dung;
-    lv_label_set_text(l_moi_ten, ten.c_str());
-    lv_label_set_text(l_moi_phu, dong_phu(g).c_str());
-    lv_obj_set_style_text_color(l_moi_tien, g.noi_bo ? C_MO : C_OK, 0);
-  }
-  for (int i = 0; i < 4; i++) {
-    int k = i + 1;
-    bool co = k < tt.n;
-    if (co) lv_obj_remove_flag(ke[i], LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(ke[i], LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_style_text_color(l_luot, tt.tong_co_the_thieu ? C_CAM : E_MO, 0);
+  for (int i = 0; i < SO_DONG; i++) {
+    bool co = i < tt.n;
+    if (i == 0 || co) lv_obj_remove_flag(the_ke[i], LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(the_ke[i], LV_OBJ_FLAG_HIDDEN);
     if (!co) {
-      for (int c = 0; c < 3; c++) lv_label_set_text(dong[i][c], "");
-      lv_obj_add_flag(tag_nb[i], LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_width(the_ten[i], i == 0 ? 176 : 84);
+      lv_label_set_text(the_ten[i], i == 0 ? "Chưa có khoản nào" : "");
+      lv_obj_set_style_text_color(the_ten[i], i == 0 ? E_MO : E_MUC, 0);
+      lv_label_set_text(the_so[i], "");
       continue;
     }
-    const GiaoDich &g = tt.gd[k];
-    lv_label_set_text(dong[i][0], g.gio.length() ? g.gio.c_str() : "—");
-    lv_label_set_text(dong[i][1], tien(g.so_tien, true).c_str());
-    lv_label_set_text(dong[i][2], g.noi_dung.c_str());
-    lv_obj_set_style_text_color(dong[i][1], g.noi_bo ? C_NHAT : C_CHU, 0);
-    int lech = g.noi_bo ? 64 : 0;            // chừa chỗ cho tag "Nội bộ"
-    if (g.noi_bo) lv_obj_remove_flag(tag_nb[i], LV_OBJ_FLAG_HIDDEN);
-    else lv_obj_add_flag(tag_nb[i], LV_OBJ_FLAG_HIDDEN);
-    lv_obj_set_x(dong[i][2], 196 + lech);
-    lv_obj_set_width(dong[i][2], 268 - lech);
+    const GiaoDich &g = tt.gd[i];
+    String ten = g.nguoi_gui.length() ? g.nguoi_gui : g.noi_dung;
+    if (!ten.length()) ten = g.gio;
+    lv_obj_set_width(the_ten[i], 84);
+    lv_label_set_text(the_ten[i], ten.c_str());
+    lv_obj_set_style_text_color(the_ten[i], E_MUC, 0);
+    lv_label_set_text(the_so[i], tien(g.so_tien, true).c_str());
+    lv_obj_set_style_text_color(the_so[i], g.noi_bo ? E_MO : E_XANH, 0);   // nội bộ: xám, không cộng
   }
   if (moi_idx >= 0) {
     lv_obj_set_style_bg_color(the_moi, C_OK_NEN, 0);
@@ -369,17 +475,22 @@ void gd_cap_nhat(const TrangThai &tt, int moi_idx) {
 
 void gd_tick() {
   if (het_nhay && (int32_t)(millis() - het_nhay) > 0) {
-    lv_obj_set_style_bg_color(the_moi, C_CALLOUT, 0);
+    lv_obj_set_style_bg_color(the_moi, lv_color_white(), 0);
     het_nhay = 0;
+  }
+  if (het_toast && (int32_t)(millis() - het_toast) > 0) {
+    lv_obj_add_flag(l_toast, LV_OBJ_FLAG_HIDDEN);
+    het_toast = 0;
   }
 }
 
 void gd_dat_thong_tin(const ThongTin &t) {
   lv_label_set_text_fmt(l_tt,
-      "Phiên bản %s%s · %s\nWi-Fi %s (%d dBm) · IP %s\nÂm thanh %s · Cảm ứng %s\n\nChụp màn: %s + mã bên phải.",
+      "Phiên bản %s%s\n%s\n\nWi-Fi %s (%d dBm)\nIP %s\nÂm thanh %s · Cảm ứng %s\n\nChụp màn: %s + mã bên phải.",
       PHIEN_BAN, gio_ra_ban(), t.cap_nhat.c_str(), t.wifi.c_str(), t.rssi, t.ip.c_str(), t.codec.c_str(), t.cam_ung.c_str(), t.chup_ngan.c_str());
   // Dòng "Cập nhật" có thể dài (lỗi TLS, ghi chú crash): chữ nhỏ lại cho khỏi tràn xuống nút.
-  lv_obj_set_style_text_font(l_tt, t.cap_nhat.length() > 40 ? &font_vn_14 : &font_vn_16, 0);
+  lv_label_set_text_fmt(l_wifi_cd, "%s  ›", t.wifi.c_str());
+  lv_label_set_text_fmt(l_cn_cd, "v%s · %s  ›", PHIEN_BAN, t.cap_nhat.c_str());
   if (t.chup != qr_cu) {                       // QR chỉ dựng lại khi link đổi
     qr_cu = t.chup;
     lv_qrcode_update(qr_chup, t.chup.c_str(), t.chup.length());
@@ -416,9 +527,14 @@ void gd_bao_cap_nhat(const char *tieu_de, const char *chu) {
   lv_refr_now(nullptr);                        // vẽ ngay: bước sau chặn vòng lặp vài chục giây
 }
 
+void gd_mo_cd() { lv_screen_load(man_cd); }
+bool gd_o_man_chinh_thuc() { return lv_screen_active() == man_chinh; }
 bool gd_o_man_chinh() { return lv_screen_active() == man_chinh && lv_obj_has_flag(bang_tt, LV_OBJ_FLAG_HIDDEN); }
 void gd_ve_man_chinh() { lv_screen_load(man_chinh); }
 
 SuKien gd_su_kien() { SuKien s = su_kien; su_kien = SK_KHONG; return s; }
 
-void gd_dat_im_lang(bool im) { lv_label_set_text(l_tieng, im ? LV_SYMBOL_MUTE : LV_SYMBOL_VOLUME_MAX); }
+void gd_dat_im_lang(bool im) {
+  lv_label_set_text(l_tieng, im ? LV_SYMBOL_MUTE : LV_SYMBOL_VOLUME_MAX);
+  if (l_tieng_cd) lv_label_set_text(l_tieng_cd, im ? "Tắt  ›" : "Ting khi có tiền  ›");
+}

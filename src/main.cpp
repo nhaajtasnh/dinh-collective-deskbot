@@ -497,6 +497,9 @@ void loop() {
       lv_refr_now(nullptr);
       kiem_tra_cap_nhat();
       break;
+    case SK_MAN_CHO:
+      if (co_gio()) { mc_ve_gio(true); mc_mo(); }
+      break;
     case SK_CAI_LAI_WIFI:
       mo_cai_dat("Đổi Wi-Fi hoặc token.");
       break;
