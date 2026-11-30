@@ -30,6 +30,7 @@ thì bo vẫn chạy bản cũ; nạp qua USB vẫn luôn dùng được.
 
 ## Lịch sử
 
+- **1.7 (30/11/2026):** không đổi tính năng, chỉ để thử tự cập nhật lần đầu từ 1.6.
 - **1.6 (30/11/2026):** sửa tự cập nhật. 1.4/1.5 hỏi bản mới lỗi kết nối vì chỉ mang 9 chứng chỉ gốc
   tự chọn, thiếu gốc của máy chủ file GitHub; giờ dùng bộ CA Mozilla có sẵn trong framework. Lỗi
   cập nhật ghi thêm lý do TLS. **Bo đang chạy 1.4/1.5 phải nạp 1.6 qua USB một lần.**

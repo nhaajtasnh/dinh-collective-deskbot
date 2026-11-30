@@ -39,7 +39,7 @@
 #define HOI_MOI_MS      4000   // bao lâu hỏi server một lần
 // Đổi CẢ HAI khi ra bản mới: FW_SO là số nguyên bo dùng để so (15 = 1.5); tăng FW_SO rồi
 // đẩy lên main là GitHub Actions tự build + đăng Release, các bo tự cập nhật.
-#define FW_SO           16
-#define PHIEN_BAN       "1.6"
+#define FW_SO           17
+#define PHIEN_BAN       "1.7"
 // Nơi bo tải bản mới: Release mới nhất của repo firmware.
 #define OTA_GOC         "https://github.com/nhaajtasnh/dinh-collective-deskbot/releases/latest/download/"
