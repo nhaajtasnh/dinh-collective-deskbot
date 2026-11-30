@@ -26,5 +26,6 @@ bool tien_ve_lay(TrangThai &out);
 // Ai mở HTTPS thì giữ khoá này.
 void tls_khoa();
 void tls_mo();
+void tien_ve_dong_ket_noi();   // đóng kết nối giữ sẵn (gọi khi đang giữ tls_khoa)
 // Lỗi lần hỏi gần nhất: 0 = ổn; >0 mã HTTP; <0 lỗi mạng. Số lần lỗi liên tiếp.
 int tien_ve_loi(int *lien_tiep = nullptr);

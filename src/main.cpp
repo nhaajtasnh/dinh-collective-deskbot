@@ -209,8 +209,9 @@ void setup() {
   if (const char *ld = ly_do_khoi_dong()) {
     ghi_chu_kd = String("lần trước bo ") + ld;
     String cd = tom_tat_crash();
-    if (cd.length()) ghi_chu_kd += " · " + cd;
-    Serial.println("[khoi-dong] " + ghi_chu_kd);
+    Serial.println("[khoi-dong] " + ghi_chu_kd + (cd.length() ? " · " + cd : ""));
+    int k = cd.indexOf(" bt");                 // bảng Thông tin chỉ ghi task + pc cho gọn
+    if (k > 0) ghi_chu_kd += " · " + cd.substring(0, k);
   }
   cai_dat_doc();
   Wire.begin(I2C_SDA, I2C_SCL, 100000);   // 100 kHz như driver cảm ứng Sitronix

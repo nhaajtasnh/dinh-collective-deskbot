@@ -30,6 +30,10 @@ thì bo vẫn chạy bản cũ; nạp qua USB vẫn luôn dùng được.
 
 ## Lịch sử
 
+- **1.9.3 (30/11/2026):** sửa bo tự khởi động lại. Log Serial 22:44: watchdog bắn vì task
+  `tien_ve` chiếm CPU0 > 5 giây lúc mở HTTPS mới mỗi 4 giây. Giờ giữ một kết nối (keep-alive),
+  kiểm chứng chỉ bằng bộ CA Mozilla (hết dòng log "Certificate verification was skipped"), task
+  chạy ưu tiên 0 để IDLE0 luôn có lượt. Bảng Thông tin gọn lại cho khỏi đè lên nút.
 - **1.9.2 (30/11/2026):** thanh **Độ sáng** trên bảng Thông tin (10–100%, kéo là đổi, thả tay là
   lưu). Ban đêm 22:00–7:00 còn 1/4 độ sáng đã chọn (thấp nhất 5%) thay cho 15% cố định.
 - **1.9.1 (30/11/2026):** 1.9 tự khởi động lại vì watchdog lúc 22:26. Bo crash/treo thì dòng

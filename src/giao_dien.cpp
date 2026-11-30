@@ -363,8 +363,10 @@ void gd_tick() {
 
 void gd_dat_thong_tin(const ThongTin &t) {
   lv_label_set_text_fmt(l_tt,
-      "Phiên bản %s · %s\nWi-Fi %s (%d dBm)\nIP %s · Âm thanh %s\nCảm ứng %s\n\nChụp màn: mở %s trên Mac cùng Wi-Fi, nhập mã bên phải (hoặc quét mã QR).",
+      "Phiên bản %s · %s\nWi-Fi %s (%d dBm) · IP %s\nÂm thanh %s · Cảm ứng %s\n\nChụp màn: %s + mã bên phải.",
       PHIEN_BAN, t.cap_nhat.c_str(), t.wifi.c_str(), t.rssi, t.ip.c_str(), t.codec.c_str(), t.cam_ung.c_str(), t.chup_ngan.c_str());
+  // Dòng "Cập nhật" có thể dài (lỗi TLS, ghi chú crash): chữ nhỏ lại cho khỏi tràn xuống nút.
+  lv_obj_set_style_text_font(l_tt, t.cap_nhat.length() > 40 ? &font_vn_14 : &font_vn_16, 0);
   if (t.chup != qr_cu) {                       // QR chỉ dựng lại khi link đổi
     qr_cu = t.chup;
     lv_qrcode_update(qr_chup, t.chup.c_str(), t.chup.length());

@@ -29,6 +29,7 @@ static void ghi_loi(NetworkClientSecure &c, const char *dau, int ma) {
 static KetQuaCapNhat kiem_tra(int &so_moi);
 KetQuaCapNhat cap_nhat_kiem_tra(int &so_moi) {
   tls_khoa();
+  tien_ve_dong_ket_noi();   // nhả RAM của phiên TLS hỏi tiền về
   KetQuaCapNhat r = kiem_tra(so_moi);
   tls_mo();
   return r;
@@ -55,6 +56,7 @@ static KetQuaCapNhat kiem_tra(int &so_moi) {
 
 bool cap_nhat_cai() {
   tls_khoa();   // giữ luôn tới lúc khởi động lại; lỗi thì nhả ở cuối
+  tien_ve_dong_ket_noi();
   NetworkClientSecure c;
   dat_ca(c);
   httpUpdate.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);
