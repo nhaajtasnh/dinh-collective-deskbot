@@ -30,6 +30,7 @@ thì bo vẫn chạy bản cũ; nạp qua USB vẫn luôn dùng được.
 
 ## Lịch sử
 
+- **2.0.4**: thanh trên kiểu macOS (Wi-Fi + giờ góc phải, bỏ số phiên bản); Hệ thống chuyển vào Cài đặt (hàng cuối, hiện phiên bản); icon Đèn = HomeKit ESSENSE; tiền về không đổi màu thẻ nữa, dòng mới có nền xám nhạt mờ dần + tổng đếm lên; ảnh chụp màn tên deskbot-….png.
 - **2.0.3 (01/12/2026):** đổi tên trên mạng thành **deskbot** (deskbot.local, Wi-Fi cài đặt "deskbot-XXXX");
   thanh trên chỉ còn giờ + phiên bản (trái) và biểu tượng Wi-Fi kiểu iOS (phải), bỏ nút loa/Chờ; Cài đặt có thanh
   Âm lượng (0 = im lặng, DAC −24…0 dB); app Chụp màn (QR + mã) ra màn chính; màn cài đặt Wi-Fi có nút "Huỷ, giữ

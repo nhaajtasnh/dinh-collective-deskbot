@@ -65,7 +65,7 @@ static void trang() {
   h += F("';function chup(){const i=document.getElementById('a');i.onload=()=>{const c=document.createElement('canvas');"
     "c.width=i.naturalWidth;c.height=i.naturalHeight;c.getContext('2d').drawImage(i,0,0);"
     "const d=new Date(),p=n=>String(n).padStart(2,'0');const t=document.getElementById('t');"
-    "t.href=c.toDataURL('image/png');t.download='man-hinh-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'.png'};"
+    "t.href=c.toDataURL('image/png');t.download='deskbot-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'.png'};"
     "i.src='/anh.bmp?k='+K+'&t='+Date.now()}chup()</script></html>");
   web.send(200, "text/html; charset=utf-8", h);
 }
