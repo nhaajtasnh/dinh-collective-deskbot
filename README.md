@@ -30,11 +30,14 @@ thì bo vẫn chạy bản cũ; nạp qua USB vẫn luôn dùng được.
 
 ## Lịch sử
 
+- **1.6 (30/11/2026):** sửa tự cập nhật. 1.4/1.5 hỏi bản mới lỗi kết nối vì chỉ mang 9 chứng chỉ gốc
+  tự chọn, thiếu gốc của máy chủ file GitHub; giờ dùng bộ CA Mozilla có sẵn trong framework. Lỗi
+  cập nhật ghi thêm lý do TLS. **Bo đang chạy 1.4/1.5 phải nạp 1.6 qua USB một lần.**
 - **1.5 (30/11/2026):** bản đầu tiên tới bo qua mạng (thử OTA). Màn chờ ghi mã lỗi khi chưa lấy
   được dữ liệu (-1 mất Wi-Fi, -2 sai địa chỉ, -3 không kết nối được, -4 dữ liệu hỏng, số dương = mã
   HTTP). Hỏi bản mới cả khi đã vào Wi-Fi 2 phút mà chưa lấy được dữ liệu.
 - **1.4 (30/11/2026):** tự cập nhật qua mạng từ GitHub Releases (`src/cap_nhat.cpp`, HTTPS kiểm
-  chứng chỉ bằng `src/goc_ca.h`). Phiên bản hiện nhỏ ở màn chính. Chụp màn: gõ
+  chứng chỉ bằng `src/goc_ca.h`, bỏ ở 1.6). Phiên bản hiện nhỏ ở màn chính. Chụp màn: gõ
   `dinh-man-hinh.local` + mã 4 số (hoặc quét QR) thay cho link dài; sai 5 lần khoá 1 phút. Mật
   khẩu Wi-Fi cài đặt và mã chụp màn sinh ngẫu nhiên, lưu trong bo (trước suy từ MAC — repo công
   khai thì dò được). **Bản cuối cần nạp qua USB**; từ đây cập nhật qua mạng.
