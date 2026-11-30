@@ -93,7 +93,7 @@ static const Lenh KHOI_DONG[] = {
 };
 
 static bool IRAM_ATTR on_xong(esp_lcd_panel_io_handle_t, esp_lcd_panel_io_event_data_t *, void *) {
-  so_lan_xong++;
+  so_lan_xong = so_lan_xong + 1;
   if (xong_cb) xong_cb();
   return false;
 }

@@ -30,6 +30,10 @@ thì bo vẫn chạy bản cũ; nạp qua USB vẫn luôn dùng được.
 
 ## Lịch sử
 
+- **1.8 (30/11/2026):** sửa tiếp tự cập nhật: 1.6 báo TLS -141 = Mbed TLS hết RAM trong (nó chỉ cấp
+  phát ở RAM trong, mà 3 bộ đệm màn chiếm ~115 KB). Hai bộ đệm vẽ của LVGL chuyển sang PSRAM, hỏi
+  tiền về và tải bản mới không mở TLS cùng lúc. Lỗi cập nhật ghi kèm RAM trong còn trống. Bo 1.6
+  vẫn phải nạp 1.8 qua USB.
 - **1.7 (30/11/2026):** không đổi tính năng, chỉ để thử tự cập nhật lần đầu từ 1.6.
 - **1.6 (30/11/2026):** sửa tự cập nhật. 1.4/1.5 hỏi bản mới lỗi kết nối vì chỉ mang 9 chứng chỉ gốc
   tự chọn, thiếu gốc của máy chủ file GitHub; giờ dùng bộ CA Mozilla có sẵn trong framework. Lỗi

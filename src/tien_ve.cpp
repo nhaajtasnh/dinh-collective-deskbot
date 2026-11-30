@@ -8,6 +8,9 @@
 #include <ArduinoJson.h>
 
 static SemaphoreHandle_t khoa;
+static SemaphoreHandle_t khoa_tls = xSemaphoreCreateMutex();
+void tls_khoa() { xSemaphoreTake(khoa_tls, portMAX_DELAY); }
+void tls_mo() { xSemaphoreGive(khoa_tls); }
 static TrangThai moi;
 static bool co_moi = false;
 static int loi = 0, loi_lien_tiep = 0;
@@ -58,7 +61,9 @@ static int hoi(TrangThai &tt) {
 static void task(void *) {
   for (;;) {
     TrangThai tt;
+    tls_khoa();
     int r = hoi(tt);
+    tls_mo();
     xSemaphoreTake(khoa, portMAX_DELAY);
     loi = r;
     if (r == 0) { moi = tt; co_moi = true; loi_lien_tiep = 0; }

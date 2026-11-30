@@ -22,5 +22,9 @@ struct TrangThai {
 void tien_ve_bat_dau();
 // Lấy bản mới nhất nếu có (true = có dữ liệu mới kể từ lần lấy trước).
 bool tien_ve_lay(TrangThai &out);
+// Mbed TLS chỉ dùng RAM trong; hai phiên TLS cùng lúc (hỏi tiền về + tải bản mới) dễ hết RAM.
+// Ai mở HTTPS thì giữ khoá này.
+void tls_khoa();
+void tls_mo();
 // Lỗi lần hỏi gần nhất: 0 = ổn; >0 mã HTTP; <0 lỗi mạng. Số lần lỗi liên tiếp.
 int tien_ve_loi(int *lien_tiep = nullptr);

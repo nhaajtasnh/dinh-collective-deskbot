@@ -1,5 +1,7 @@
 #include "cap_nhat.h"
 #include "cau_hinh.h"
+#include "tien_ve.h"
+#include "esp_heap_caps.h"
 #include <WiFi.h>
 #include <NetworkClientSecure.h>
 #include <HTTPClient.h>
@@ -16,11 +18,22 @@ static void dat_ca(NetworkClientSecure &c) { c.useBuiltinCACertBundle(); }
 static void ghi_loi(NetworkClientSecure &c, const char *dau, int ma) {
   char tls[64] = "";
   int e = c.lastError(tls, sizeof tls);
-  if (e) snprintf(loi, sizeof loi, "%s %d (TLS %d: %s)", dau, ma, e, tls);
-  else snprintf(loi, sizeof loi, "%s %d", dau, ma);
+  // Kèm RAM trong còn trống / khối lớn nhất (KB): -141 là thiếu RAM cho TLS.
+  unsigned kb = heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024;
+  unsigned lon = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024;
+  if (e) snprintf(loi, sizeof loi, "%s %d (TLS %d) · RAM %u/%u KB", dau, ma, e, kb, lon);
+  else snprintf(loi, sizeof loi, "%s %d · RAM %u/%u KB", dau, ma, kb, lon);
 }
 
+static KetQuaCapNhat kiem_tra(int &so_moi);
 KetQuaCapNhat cap_nhat_kiem_tra(int &so_moi) {
+  tls_khoa();
+  KetQuaCapNhat r = kiem_tra(so_moi);
+  tls_mo();
+  return r;
+}
+
+static KetQuaCapNhat kiem_tra(int &so_moi) {
   NetworkClientSecure c;
   dat_ca(c);
   HTTPClient http;
@@ -40,6 +53,7 @@ KetQuaCapNhat cap_nhat_kiem_tra(int &so_moi) {
 }
 
 bool cap_nhat_cai() {
+  tls_khoa();   // giữ luôn tới lúc khởi động lại; lỗi thì nhả ở cuối
   NetworkClientSecure c;
   dat_ca(c);
   httpUpdate.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);
@@ -52,6 +66,7 @@ bool cap_nhat_cai() {
   }
   else
     snprintf(loi, sizeof loi, "Không có bản mới để cài");
+  tls_mo();
   return false;
 }
 

@@ -75,8 +75,10 @@ static void khoi_dong_lvgl() {
   lv_init();
   lv_tick_set_cb([]() -> uint32_t { return millis(); });
   disp = lv_display_create(LCD_W, LCD_H);
-  buf1 = (uint8_t *)heap_caps_malloc(BUF_BYTES, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL);
-  buf2 = (uint8_t *)heap_caps_malloc(BUF_BYTES, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL);
+  // LVGL vẽ vào PSRAM; chỉ buf_xoay (cái thật sự gửi qua DMA, vì màn luôn xoay 90/270) cần RAM
+  // trong. Trước 1.8 cả ba nằm RAM trong (~115 KB) nên TLS tới GitHub hết RAM (lỗi -141).
+  buf1 = (uint8_t *)heap_caps_malloc(BUF_BYTES, MALLOC_CAP_SPIRAM);
+  buf2 = (uint8_t *)heap_caps_malloc(BUF_BYTES, MALLOC_CAP_SPIRAM);
   buf_xoay = (uint8_t *)heap_caps_malloc(BUF_BYTES, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL);
   lv_display_set_buffers(disp, buf1, buf2, BUF_BYTES, LV_DISPLAY_RENDER_MODE_PARTIAL);
   lv_display_set_flush_cb(disp, flush);
