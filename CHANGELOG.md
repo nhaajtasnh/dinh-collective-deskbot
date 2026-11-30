@@ -1,0 +1,114 @@
+# Changelog — deskbot (firmware màn hình tiền về ở Studio)
+
+Nguồn sự thật cho việc đang làm và lịch sử, giống sidebot/matebot. Mỗi phiên làm việc: đọc `[Unreleased]`
+trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z] — ngày`. Không sửa lại mục cũ.
+
+## [Unreleased]
+
+### Việc cần làm
+- **Đèn Yeelight 1S** (app Đèn): bật LAN Control, nối khi ở Studio; điều khiển qua LAN (TCP 55443), không cần token.
+- **Lịch** (app Lịch): Notion Calendar — meeting/task/project. Bo không giữ token Notion → sidebot đọc rồi trả JSON rút gọn.
+- **Quỹ / Đơn hàng / Hoá đơn**: hiện mới là thông báo "sắp có"; cần chốt mỗi app hiện gì (lấy từ sidebot).
+- **Màn chờ tự thiết kế kiểu Widgy**: layout JSON (lớp + nguồn dữ liệu) do sidebot phục vụ, bo vẽ bằng LVGL; bước 1 đọc JSON viết tay, bước 2 (2.1) trình sửa trên web xem trước 480×320.
+- **Tự cập nhật thử lại**: lần hỏi bản mới lỗi mạng thì thử lại sau vài phút thay vì chờ 6 giờ.
+- **Bộ icon thời tiết đúng Widgy**: cần ảnh chụp màn Widgy gốc nếu muốn khớp từng icon.
+
+### Chờ kiểm trên máy thật
+- 2.0.4: nền xám nhạt + tổng đếm lên khi có tiền về đã đủ nổi chưa; icon HomeKit trên màn thật.
+
+### Ghi chú kỹ thuật (đừng đổi)
+- Đường dẫn `/man-hinh/tien-ve` + header `X-Man-Hinh-Token` (sidebot) và ngăn NVS `manhinh` giữ tên cũ có chủ ý: đổi thì bo mất kết nối / quên cài đặt.
+- Bấm "Huỷ, giữ Wi-Fi cũ" ở màn cài Wi-Fi = khởi động lại có chủ ý (tắt Wi-Fi riêng deskbot-XXXX).
+- Task mạng chạy CPU1 (watchdog chỉ canh IDLE0); bộ đệm LVGL nằm PSRAM (Mbed TLS cần RAM trong).
+
+## [2.0.4] — 01/12/2026
+
+- thanh trên kiểu macOS (Wi-Fi + giờ góc phải, bỏ số phiên bản); Hệ thống chuyển vào Cài đặt (hàng cuối, hiện phiên bản); icon Đèn = HomeKit ESSENSE; tiền về không đổi màu thẻ nữa, dòng mới có nền xám nhạt mờ dần + tổng đếm lên; ảnh chụp màn tên deskbot-….png.
+
+## [2.0.3] — 01/12/2026
+
+- đổi tên trên mạng thành **deskbot** (deskbot.local, Wi-Fi cài đặt "deskbot-XXXX"); thanh trên chỉ còn giờ + phiên bản (trái) và biểu tượng Wi-Fi kiểu iOS (phải), bỏ nút loa/Chờ; Cài đặt có thanh Âm lượng (0 = im lặng, DAC −24…0 dB); app Chụp màn (QR + mã) ra màn chính; màn cài đặt Wi-Fi có nút "Huỷ, giữ Wi-Fi cũ"; bóng icon bo góc (2.0.2 trông như ô vuông).
+
+## [2.0.2] — 01/12/2026
+
+- màn chính kiểu ESSENSE Gray: thẻ "Tiền về hôm nay" (tổng, số lượt, 6 khoản gần nhất) + lưới app 3×3 (icon ESSENSE, `src/icon_app.c` từ `scripts/app_icons.py`) + nút "Chờ" + loa. App Cài đặt = danh sách iOS (độ sáng, âm thanh, xoay, Wi-Fi, cập nhật); app Hệ thống = thông tin + QR chụp màn; app Thời tiết mở màn chờ; Đèn/Quỹ/Lịch/Đơn hàng/Hoá đơn báo "sắp có". Bỏ dock; chạm vào màn chính không còn mở bảng Thông tin.
+
+## [2.0.1] — 01/12/2026
+
+- thời tiết kẹt "đang tải" → HTTP/1.0 (không chunked) + ghi mã lỗi thay chữ "đang tải"; chip: giờ · người gửi/nội dung, 1 dòng có "…" (2.0.0 bị gói dòng nên chỉ thấy số tiền); chấm xanh hạ 1 px.
+
+## [2.0.0] — 01/12/2026
+
+- màn chờ đồng hồ lật (thiết kế ESSENSE/Widgy, chốt 01/12): không chạm 2 phút trên màn chính thì vào, chạm để về; có tiền về vẫn ở màn chờ, chip góc phải đổi + vẫn kêu. Giờ 24h qua NTP (múi +7), dương lịch + âm lịch (`src/am_lich.cpp`, thuật toán Hồ Ngọc Đức, khớp lịch 2024–2029), thời tiết Hà Nội từ Open-Meteo qua HTTP (`src/thoi_tiet.cpp`, 30 phút/lần), icon `src/icon_thoi_tiet.c` (`scripts/icon_thoi_tiet.py`). Màn: `src/man_cho.cpp`.
+
+## [1.9.8] — 01/12/2026
+
+- splash: chỉ logo 庭 ở giữa màn, 2 dòng "deskbot by…" + phiên bản xuống đáy.
+
+## [1.9.7] — 30/11/2026
+
+- mọi màn hệ thống chỉ đen/trắng, font Geist Mono bitmap 1-bit (số 0 gạch chéo); logo 庭 = chữ DotGothic16 của nhóm font Hán footer web ở 16 px phóng ×6, bỏ wordmark; màn vào Wi-Fi kiểu terminal (spinner `| / - \`, thanh 60 s, dhcp/rssi, chờ sidebot), chạm màn để đổi Wi-Fi.
+
+## [1.9.6] — 30/11/2026
+
+- splash lúc khởi động (logo 庭, "deskbot by Dinh Collective Co, Ltd.", phiên bản + giờ build) và màn cập nhật kiểu terminal (đen/trắng, JetBrains Mono, tiếng Anh, in từng bước + thanh `[####....]`), `src/man_he_thong.cpp`. Logo lấy từ `assets/logo/` của repo web (`src/logo_dinh.c`, ảnh A8).
+
+## [1.9.5] — 30/11/2026
+
+- dòng Phiên bản trên bảng Thông tin kèm giờ ra bản (giờ VN, CI nhúng qua `RA_BAN`).
+
+## [1.9.4] — 30/11/2026
+
+- 1.9.3 vẫn bị watchdog (2 lần lúc 22:50, cắm ổ điện). Task `tien_ve` chuyển sang CPU1 (watchdog chỉ canh IDLE của CPU0), ưu tiên 1. Serial in phiên bản lúc khởi động.
+
+## [1.9.3] — 30/11/2026
+
+- sửa bo tự khởi động lại. Log Serial 22:44: watchdog bắn vì task `tien_ve` chiếm CPU0 > 5 giây lúc mở HTTPS mới mỗi 4 giây. Giờ giữ một kết nối (keep-alive), kiểm chứng chỉ bằng bộ CA Mozilla (hết dòng log "Certificate verification was skipped"), task chạy ưu tiên 0 để IDLE0 luôn có lượt. Bảng Thông tin gọn lại cho khỏi đè lên nút.
+
+## [1.9.2] — 30/11/2026
+
+- thanh **Độ sáng** trên bảng Thông tin (10–100%, kéo là đổi, thả tay là lưu). Ban đêm 22:00–7:00 còn 1/4 độ sáng đã chọn (thấp nhất 5%) thay cho 15% cố định.
+
+## [1.9.1] — 30/11/2026
+
+- 1.9 tự khởi động lại vì watchdog lúc 22:26. Bo crash/treo thì dòng "Cập nhật" trên bảng Thông tin kèm tóm tắt core dump (task + địa chỉ lệnh); Release kèm `firmware.elf` để giải mã. Thanh tiến trình % khi tải bản mới. Phiên bản đổi sang 3 chữ số (`FW_SO` 191 = 1.9.1).
+
+## [1.9] — 30/11/2026
+
+- stack của loop() 8 → 16 KB (1.8 có lần bấm "Cập nhật" xong tự khởi động lại). Dòng "Cập nhật" trên bảng Thông tin báo nếu lần khởi động trước là do crash/treo/sụt nguồn. Bản đầu tiên tới bo qua mạng.
+
+## [1.8] — 30/11/2026
+
+- sửa tiếp tự cập nhật: 1.6 báo TLS -141 = Mbed TLS hết RAM trong (nó chỉ cấp phát ở RAM trong, mà 3 bộ đệm màn chiếm ~115 KB). Hai bộ đệm vẽ của LVGL chuyển sang PSRAM, hỏi tiền về và tải bản mới không mở TLS cùng lúc. Lỗi cập nhật ghi kèm RAM trong còn trống. Bo 1.6 vẫn phải nạp 1.8 qua USB.
+
+## [1.7] — 30/11/2026
+
+- không đổi tính năng, chỉ để thử tự cập nhật lần đầu từ 1.6.
+
+## [1.6] — 30/11/2026
+
+- sửa tự cập nhật. 1.4/1.5 hỏi bản mới lỗi kết nối vì chỉ mang 9 chứng chỉ gốc tự chọn, thiếu gốc của máy chủ file GitHub; giờ dùng bộ CA Mozilla có sẵn trong framework. Lỗi cập nhật ghi thêm lý do TLS. **Bo đang chạy 1.4/1.5 phải nạp 1.6 qua USB một lần.**
+
+## [1.5] — 30/11/2026
+
+- bản đầu tiên tới bo qua mạng (thử OTA). Màn chờ ghi mã lỗi khi chưa lấy được dữ liệu (-1 mất Wi-Fi, -2 sai địa chỉ, -3 không kết nối được, -4 dữ liệu hỏng, số dương = mã HTTP). Hỏi bản mới cả khi đã vào Wi-Fi 2 phút mà chưa lấy được dữ liệu.
+
+## [1.4] — 30/11/2026
+
+- tự cập nhật qua mạng từ GitHub Releases (`src/cap_nhat.cpp`, HTTPS kiểm chứng chỉ bằng `src/goc_ca.h`, bỏ ở 1.6). Phiên bản hiện nhỏ ở màn chính. Chụp màn: gõ `dinh-man-hinh.local` + mã 4 số (hoặc quét QR) thay cho link dài; sai 5 lần khoá 1 phút. Mật khẩu Wi-Fi cài đặt và mã chụp màn sinh ngẫu nhiên, lưu trong bo (trước suy từ MAC — repo công khai thì dò được). **Bản cuối cần nạp qua USB**; từ đây cập nhật qua mạng.
+
+## [1.3] — 30/11/2026
+
+- chụp màn qua Wi-Fi (`src/chup_man.cpp`): trên máy cùng Wi-Fi mở `http://dinh-man-hinh.local/?k=<mã>` (link đầy đủ ở bảng Thông tin) → thấy ảnh màn hiện tại, nút "Chụp lại" và "Tải PNG". Mã `k` suy từ MAC. Dòng chẩn đoán cảm ứng chuyển vào bảng Thông tin. Cảm ứng đã chạy trên bo thật (bản 1.2); khoản tiền về thật đầu tiên đã kêu.
+
+## [1.2] — 30/11/2026
+
+- giao diện Notion sáng (nền trắng, tag, callout, chữ Inter) như trang quầy/Studio. Cảm ứng đọc đúng theo driver `esp_lcd_touch_st7123` của Espressif, chờ chip lâu hơn, dò lại mỗi 2 giây; một dòng chẩn đoán nhạt cạnh tag "x lượt" (chip · số lần chạm · toạ độ thô · lỗi I2C) — tạm, bỏ khi cảm ứng đã chạy. Bỏ 4 dải màu thử lúc bật.
+
+## [1.1] — 30/11/2026
+
+- hết sọc màn: QSPI 20 MHz (40 MHz lên sọc), vùng vẽ căn bội số 4. Đã chạy trên bo thật: màn, Wi-Fi, lấy dữ liệu, loa.
+
+## [1.0] — 30/11/2026
+
+- bản đầu.
