@@ -26,6 +26,18 @@ LV_FONT_DECLARE(font_so_56);
 #define C_CAM_NEN   lv_color_hex(0xFBECDD)   // --warn-wash
 #define C_DO        lv_color_hex(0xC4372C)   // --red
 
+// " (ra 23h15 30/11)" từ GIO_RA_BAN "23h15-30.11.2026"; rỗng nếu bản tự build.
+static const char *gio_ra_ban() {
+  static char b[32] = "";
+  const char *g = GIO_RA_BAN;
+  if (!b[0] && g[0]) {
+    int gio = 0, phut = 0, ngay = 0, thang = 0;
+    if (sscanf(g, "%dh%d-%d.%d", &gio, &phut, &ngay, &thang) == 4)
+      snprintf(b, sizeof b, " (ra %02dh%02d %02d/%02d)", gio, phut, ngay, thang);
+  }
+  return b;
+}
+
 static lv_obj_t *man_chinh, *man_cho, *man_cai;
 static lv_obj_t *l_tieu_de, *l_gio, *l_tieng, *cham_mang;
 static lv_obj_t *l_tong, *tag_luot, *l_luot, *l_chan;
@@ -363,8 +375,8 @@ void gd_tick() {
 
 void gd_dat_thong_tin(const ThongTin &t) {
   lv_label_set_text_fmt(l_tt,
-      "Phiên bản %s · %s\nWi-Fi %s (%d dBm) · IP %s\nÂm thanh %s · Cảm ứng %s\n\nChụp màn: %s + mã bên phải.",
-      PHIEN_BAN, t.cap_nhat.c_str(), t.wifi.c_str(), t.rssi, t.ip.c_str(), t.codec.c_str(), t.cam_ung.c_str(), t.chup_ngan.c_str());
+      "Phiên bản %s%s · %s\nWi-Fi %s (%d dBm) · IP %s\nÂm thanh %s · Cảm ứng %s\n\nChụp màn: %s + mã bên phải.",
+      PHIEN_BAN, gio_ra_ban(), t.cap_nhat.c_str(), t.wifi.c_str(), t.rssi, t.ip.c_str(), t.codec.c_str(), t.cam_ung.c_str(), t.chup_ngan.c_str());
   // Dòng "Cập nhật" có thể dài (lỗi TLS, ghi chú crash): chữ nhỏ lại cho khỏi tràn xuống nút.
   lv_obj_set_style_text_font(l_tt, t.cap_nhat.length() > 40 ? &font_vn_14 : &font_vn_16, 0);
   if (t.chup != qr_cu) {                       // QR chỉ dựng lại khi link đổi

@@ -45,7 +45,11 @@ jobs:
           echo "pb=$PB" >> "$GITHUB_OUTPUT"
 
       - name: Build
-        run: pio run -e es3c35p
+        # Giờ ra bản (giờ VN) nhúng vào firmware, hiện trên bảng Thông tin. Dạng 23h15-30.11.2026:
+        # không dấu cách/ngoặc kép để khỏi vướng quoting, src/cau_hinh.h tự biến thành chuỗi.
+        run: |
+          export PLATFORMIO_BUILD_FLAGS="-DRA_BAN=$(TZ=Asia/Ho_Chi_Minh date +%Hh%M-%d.%m.%Y)"
+          pio run -e es3c35p
 
       - name: Đăng Release (chỉ khi là phiên bản mới, trên main)
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
