@@ -143,16 +143,16 @@ void he_thong_khoi_dong(const char *phien_ban, const char *ra_ban) {
   lv_image_set_src(dau, &logo_dinh_dau);
   lv_obj_set_style_image_recolor(dau, lv_color_hex(0xFFFFFF), 0);   // ảnh A8: tô trắng
   lv_obj_set_style_image_recolor_opa(dau, LV_OPA_COVER, 0);
-  lv_obj_align(dau, LV_ALIGN_TOP_MID, 0, 72);
+  lv_obj_center(dau);                                      // chỉ logo ở giữa màn
 
-  lv_obj_t *ten = nhan(m, &font_mono_14, 0xFFFFFF, 0, 196, 480);
+  lv_obj_t *ten = nhan(m, &font_mono_14, 0xFFFFFF, 0, 272, 480);   // 2 dòng chữ ở đáy
   lv_obj_set_style_text_align(ten, LV_TEXT_ALIGN_CENTER, 0);
   lv_label_set_text(ten, "deskbot by Dinh Collective Co., Ltd.");
 
   char s[64];
   if (ra_ban && ra_ban[0]) snprintf(s, sizeof s, "v%s  build %s", phien_ban, ra_ban);
   else snprintf(s, sizeof s, "v%s  local build", phien_ban);
-  lv_obj_t *pb = nhan(m, &font_mono_14, 0xFFFFFF, 0, 218, 480);
+  lv_obj_t *pb = nhan(m, &font_mono_14, 0xFFFFFF, 0, 294, 480);
   lv_obj_set_style_text_align(pb, LV_TEXT_ALIGN_CENTER, 0);
   lv_label_set_text(pb, s);
 
