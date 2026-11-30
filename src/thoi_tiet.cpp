@@ -63,14 +63,14 @@ static bool hoi() {
   snprintf(trang_thai, sizeof trang_thai, "%s", chu(ma_nay));
   t.trang_thai = trang_thai;
   t.nhiet = lroundf(doc["current"]["temperature_2m"] | 0.0f);
-  JsonArray ngay = doc["daily"]["time"], ma = doc["daily"]["weather_code"];
+  JsonArray ngay = doc["daily"]["time"], ma_tt = doc["daily"]["weather_code"];
   JsonArray cao = doc["daily"]["temperature_2m_max"], thap = doc["daily"]["temperature_2m_min"];
   if (ngay.size() < 8) return false;
   t.cao = lroundf(cao[0] | 0.0f);
   t.thap = lroundf(thap[0] | 0.0f);
   for (int i = 0; i < 7; i++) {          // 7 ngày SAU hôm nay
     t.thu[i] = THU[thu(ngay[i + 1] | "")];
-    t.icon[i] = icon(ma[i + 1] | 3, true);
+    t.icon[i] = icon(ma_tt[i + 1] | 3, true);
     t.nhiet7[i] = lroundf(cao[i + 1] | 0.0f);
   }
   t.co = true;
