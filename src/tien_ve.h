@@ -16,6 +16,8 @@ struct TrangThai {
   int64_t tong_ra = 0;                // tổng đã chi hôm nay (số dương, không gồm nội bộ)
   int so_luot_ra = 0;
   bool tong_co_the_thieu = false;
+  // Chấm "Hệ thống" góc trái thanh trên (2.6.0): sidebot tóm tắt sẵn. mau rỗng = sidebot cũ → ẩn.
+  String ht_mau, ht_chu;
   GiaoDich gd[12];
   int n = 0;
 };

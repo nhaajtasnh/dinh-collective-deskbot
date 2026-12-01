@@ -14,6 +14,7 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 - **Bộ icon thời tiết đúng Widgy**: cần ảnh chụp màn Widgy gốc nếu muốn khớp từng icon.
 
 ### Chờ kiểm trên máy thật
+- 2.6.0: chấm "Hệ thống ổn" góc trái thanh trên (cần sidebot #320 deploy trước; sidebot cũ thì chấm ẩn); chạm chấm mở app Hệ thống, 4 ô + PR khớp GitHub. Cần env `GITHUB_TOKEN` trên sidebot cho phần PR/CI/deploy web.
 - 2.5.0: màn Đèn hiện đủ 6 đèn; đặt tên + xếp 4 phòng ở deskbot.local/den (nút Nháy đúng đèn); chạm ô bật/tắt, giữ lâu mở màn chỉnh, "Tắt hết/Bật hết" từng phòng.
 - 2.4.0: chạm một dòng trên thẻ tiền về → nhập mã (như Quỹ) → màn chi tiết khớp dòng sổ Notion; chạm khoản khác trong 2 phút không phải nhập lại mã; khoản vừa về hiện "Chưa ghi sổ" rồi tự đổi khi bot ghi xong. Dòng bị chạm nhầm khi cuộn/bấm app không?
 - 2.3.0: khoản chi thật (chuyển khoản đi từ MB/TCB) hiện "−…đ" đỏ gạch trên thẻ, kêu tiếng "tòng" đi xuống (khác ting) — nghe có dễ phân biệt / có khó chịu không; dòng "đã chi …" dưới tổng; chuyển quỹ nội bộ đi ra vẫn xám, không kêu. Cần sidebot có `?ra=1` (deploy trước).
@@ -27,6 +28,12 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 - Bấm "Huỷ, giữ Wi-Fi cũ" ở màn cài Wi-Fi = khởi động lại có chủ ý (tắt Wi-Fi riêng deskbot-XXXX).
 - Task mạng chạy CPU1 (watchdog chỉ canh IDLE0); bộ đệm VÀ mọi cấp phát của LVGL nằm PSRAM (`src/lv_bo_nho.c`, từ 2.1.1) — Mbed TLS cần RAM trong; thêm màn LVGL bằng malloc thường từng làm bo mất kết nối (2.1.0).
 - App Quỹ/Đơn hàng/Hoá đơn hỏi `/man-hinh/app/<ten>` bằng CHÍNH task + kết nối TLS của tiền về (không mở phiên TLS thứ hai); dữ liệu app là mảng char trong PSRAM, JsonDocument cấp phát PSRAM. Mã PIN Quỹ chỉ kiểm ở sidebot (repo công khai), bo không lưu mã vào flash: chỉ giữ trong RAM 2 phút kể từ lần dùng cuối (2.4.0).
+
+## [2.6.0] — 01/12/2026
+
+- **Sức khoẻ hệ thống** (Nhật Ánh 01/12: xem tình trạng bot / website / PR trên deskbot, bản gọn, không đọc log). **Chấm trạng thái góc trái thanh trên**: viên trắng nhỏ, chấm xanh "Hệ thống ổn" / cam / đỏ kèm mục tệ nhất ("Matebot: Không phản hồi", "CI đỏ · sidebot" …). Sidebot gửi sẵn trong lượt hỏi tiền về (`he_thong`), bo không mở thêm request; sidebot cũ không gửi thì chấm ẩn.
+- **Chạm chấm = app Hệ thống** (màn danh sách chung, sidebot `he-thong`): 4 ô Matebot · Sidebot · Website · Shop, rồi Dịch vụ (bản đang chạy, chạy từ mấy giờ, deploy Vercel gần nhất), Cần xem (lỗi 24 giờ, CI đỏ, deploy lỗi), PR đang mở, vừa merge 48 giờ. Không thêm ô vào lưới app (lưới 3×3 đã đầy).
+- Ảnh xem trước: project files `man-hinh-tien-ve/deskbot-2.6.0-he-thong.png`, repo `xem-truoc/man-chinh-he-thong*.png`, `xem-truoc/app-he-thong*.png`.
 
 ## [2.5.0] — 01/12/2026
 
