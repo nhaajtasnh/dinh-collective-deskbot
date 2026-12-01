@@ -1,5 +1,7 @@
 // Hỏi server `GET /man-hinh/tien-ve` (header X-Man-Hinh-Token) trong task nền.
 #include "tien_ve.h"
+#include "app_du_lieu.h"
+#include "esp_heap_caps.h"
 #include "cai_dat.h"
 #include "cau_hinh.h"
 #include <WiFi.h>
@@ -71,20 +73,127 @@ static int hoi(TrangThai &tt) {
   return 0;
 }
 
+// ── App Quỹ / Đơn hàng / Hoá đơn (2.1.0) ─────────────────────────────────────
+// JsonDocument cấp phát trong PSRAM: RAM trong để dành cho Mbed TLS.
+struct PsAlloc : ArduinoJson::Allocator {
+  void *allocate(size_t n) override { return heap_caps_malloc(n, MALLOC_CAP_SPIRAM); }
+  void deallocate(void *p) override { heap_caps_free(p); }
+  void *reallocate(void *p, size_t n) override { return heap_caps_realloc(p, n, MALLOC_CAP_SPIRAM); }
+};
+static PsAlloc ps_alloc;
+
+static char app_ten[12], app_pin[8];
+static bool app_cho = false, app_co_kq = false;
+static KetQuaApp *kq_task, *kq_xong;      // PSRAM
+static TaskHandle_t task_h;
+
+// Chép chuỗi, cắt gọn không làm gãy một ký tự UTF-8 (gãy thì LVGL vẽ ô trống).
+static void chep(char *dst, size_t n, const char *src) {
+  if (!src) src = "";
+  size_t k = strlcpy(dst, src, n);
+  if (k < n) return;
+  size_t i = n - 1;
+  while (i > 0 && ((uint8_t)dst[i] & 0xC0) == 0x80) i--;   // lùi về đầu ký tự đang dở
+  dst[i] = 0;
+}
+
+static void hoi_app(const char *ten, const char *pin, KetQuaApp &kq) {
+  memset(&kq, 0, sizeof kq);
+  chep(kq.ten, sizeof kq.ten, ten);
+  if (WiFi.status() != WL_CONNECTED) { kq.ma = -1; return; }
+  if (!tls_san) { tls.useBuiltinCACertBundle(); tls_san = true; }
+  http.setTimeout(15000);
+  http.setReuse(true);
+  if (!http.begin(tls, cai_dat.server + "/man-hinh/app/" + ten)) { kq.ma = -2; return; }
+  http.addHeader("X-Man-Hinh-Token", cai_dat.token);
+  if (pin && pin[0]) http.addHeader("X-Man-Hinh-Pin", pin);
+  int code = http.GET();
+  if (code < 0) { http.end(); tls.stop(); kq.ma = -3; return; }
+  String body = http.getString();          // đọc cả khi 403/429: trong đó có số lần còn lại
+  http.end();
+  kq.ma = code;
+  JsonDocument doc(&ps_alloc);
+  if (deserializeJson(doc, body)) { if (code == 200) kq.ma = -4; return; }
+  kq.con = doc["con"] | 0;
+  kq.khoa_giay = doc["khoa_giay"] | 0;
+  if (code != 200) return;
+  kq.dang_tinh = doc["dang_tinh"] | false;
+  chep(kq.tieu_de, sizeof kq.tieu_de, doc["tieu_de"] | "");
+  chep(kq.cap_nhat, sizeof kq.cap_nhat, doc["cap_nhat"] | "");
+  chep(kq.trong, sizeof kq.trong, doc["trong"] | "");
+  chep(kq.loi, sizeof kq.loi, doc["loi"] | "");
+  for (JsonObject o : doc["o"].as<JsonArray>()) {
+    if (kq.n_o >= APP_O) break;
+    AppO &x = kq.o[kq.n_o++];
+    chep(x.nhan, sizeof x.nhan, o["nhan"] | "");
+    chep(x.gia_tri, sizeof x.gia_tri, o["gia_tri"] | "");
+    chep(x.mau, sizeof x.mau, o["mau"] | "");
+  }
+  for (JsonObject d : doc["dong"].as<JsonArray>()) {
+    if (kq.n_dong >= APP_DONG) break;
+    AppDong &x = kq.dong[kq.n_dong++];
+    chep(x.chinh, sizeof x.chinh, d["chinh"] | "");
+    chep(x.phu, sizeof x.phu, d["phu"] | "");
+    chep(x.so, sizeof x.so, d["so"] | "");
+    chep(x.tag, sizeof x.tag, d["tag"] | "");
+    chep(x.mau, sizeof x.mau, d["mau"] | "");
+  }
+}
+
+void app_hoi(const char *ten, const char *pin) {
+  xSemaphoreTake(khoa, portMAX_DELAY);
+  chep(app_ten, sizeof app_ten, ten);
+  chep(app_pin, sizeof app_pin, pin);
+  app_cho = true;
+  app_co_kq = false;                       // bỏ kết quả cũ chưa đọc của app trước
+  xSemaphoreGive(khoa);
+  if (task_h) xTaskNotifyGive(task_h);
+}
+
+bool app_lay(KetQuaApp *out) {
+  xSemaphoreTake(khoa, portMAX_DELAY);
+  bool c = app_co_kq;
+  if (c) { memcpy(out, kq_xong, sizeof(KetQuaApp)); app_co_kq = false; }
+  xSemaphoreGive(khoa);
+  return c;
+}
+
 static void task(void *) {
+  uint32_t lan_hoi = 0, cho = 0;
   for (;;) {
-    TrangThai tt;
-    tls_khoa();
-    int r = hoi(tt);
-    tls_mo();
+    // Lượt hỏi app (người vừa bấm) đi trước, rồi mới tới lượt hỏi tiền về định kỳ.
     xSemaphoreTake(khoa, portMAX_DELAY);
-    loi = r;
-    if (r == 0) { moi = tt; co_moi = true; loi_lien_tiep = 0; }
-    else loi_lien_tiep++;
+    bool co_app = app_cho;
+    char ten[12], pin[8];
+    if (co_app) { memcpy(ten, app_ten, sizeof ten); memcpy(pin, app_pin, sizeof pin); app_cho = false; }
     xSemaphoreGive(khoa);
-    // Lỗi liên tiếp thì giãn dần (tối đa 30 s) để server đang khởi động không bị dồn.
-    uint32_t cho = r == 0 ? HOI_MOI_MS : min<uint32_t>(HOI_MOI_MS * (1 + loi_lien_tiep), 30000);
-    vTaskDelay(pdMS_TO_TICKS(cho));
+    if (co_app && kq_task) {
+      tls_khoa();
+      hoi_app(ten, pin, *kq_task);
+      tls_mo();
+      xSemaphoreTake(khoa, portMAX_DELAY);
+      // Trong lúc hỏi mà người đã mở app khác thì kết quả này bỏ.
+      if (!app_cho && strcmp(app_ten, ten) == 0) { memcpy(kq_xong, kq_task, sizeof(KetQuaApp)); app_co_kq = true; }
+      xSemaphoreGive(khoa);
+      memset(pin, 0, sizeof pin);
+    }
+
+    if (millis() - lan_hoi >= cho) {
+      TrangThai tt;
+      tls_khoa();
+      int r = hoi(tt);
+      tls_mo();
+      xSemaphoreTake(khoa, portMAX_DELAY);
+      loi = r;
+      if (r == 0) { moi = tt; co_moi = true; loi_lien_tiep = 0; }
+      else loi_lien_tiep++;
+      xSemaphoreGive(khoa);
+      // Lỗi liên tiếp thì giãn dần (tối đa 30 s) để server đang khởi động không bị dồn.
+      cho = r == 0 ? HOI_MOI_MS : min<uint32_t>(HOI_MOI_MS * (1 + loi_lien_tiep), 30000);
+      lan_hoi = millis();
+    }
+    uint32_t da = millis() - lan_hoi;
+    ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(da >= cho ? 1 : cho - da));   // app_hoi() đánh thức sớm
   }
 }
 
@@ -93,7 +202,9 @@ void tien_ve_bat_dau() {
   // Chạy trên CPU1 (1.9.4). Watchdog chỉ canh IDLE của CPU0; 1.9.3 để task ở CPU0 ưu tiên 0
   // vẫn bị bắn khi một lần bắt tay TLS chiếm CPU0 quá 5 s. Ở CPU1 cùng ưu tiên 1 với loop()
   // (loop có delay nên hai bên chia lượt), mạng/lwIP vẫn ở CPU0.
-  xTaskCreatePinnedToCore(task, "tien_ve", 12288, nullptr, 1, nullptr, 1);
+  kq_task = (KetQuaApp *)heap_caps_calloc(1, sizeof(KetQuaApp), MALLOC_CAP_SPIRAM);
+  kq_xong = (KetQuaApp *)heap_caps_calloc(1, sizeof(KetQuaApp), MALLOC_CAP_SPIRAM);
+  xTaskCreatePinnedToCore(task, "tien_ve", 12288, nullptr, 1, &task_h, 1);
 }
 
 bool tien_ve_lay(TrangThai &out) {

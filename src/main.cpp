@@ -19,6 +19,7 @@
 #include "am_thanh.h"
 #include "tien_ve.h"
 #include "giao_dien.h"
+#include "man_app.h"
 #include "chup_man.h"
 #include "cap_nhat.h"
 #include "esp_system.h"
@@ -394,6 +395,7 @@ void setup() {
   gd_dat_ham_am_luong(doi_am_luong, cai_dat.am_luong);
   if (cai_dat.am_luong) am_thanh_dat_am_luong(cai_dat.am_luong);
   mc_tao();
+  ma_tao();
   lcd_do_sang(cai_dat.do_sang);
   Serial.printf("[man-hinh] cảm ứng=%s âm thanh=%s\n", cam_ung_chip(), am_thanh_codec());
   while (millis() - splash < 2200) delay(10);   // splash đứng ít nhất ~2 s
@@ -486,6 +488,7 @@ void loop() {
 
   man_wifi_chay();
   mc_chay();
+  ma_chay();
   static uint32_t lan_wifi = 0;
   if (millis() - lan_wifi > 2000) {
     lan_wifi = millis();
