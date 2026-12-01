@@ -174,6 +174,7 @@ extern "C" const lv_image_dsc_t app_quy_52, app_lich_52, app_cai_dat_52, app_don
 static lv_obj_t *man_cd, *the_tien, *l_toast, *l_tieng_cd, *l_wifi_cd, *l_cn_cd, *i_wifi_nen, *i_wifi, *bang_chup, *tr_am;
 static uint32_t het_toast = 0;
 static const int SO_DONG = 6;
+static const int THE_Y0 = 102, THE_DONG = 27;   // dòng đầu + bước dòng trên thẻ tiền về (2.7.0: 96/28)
 
 static void bong_nhe(lv_obj_t *o, int rong, int y, lv_opa_t opa) {
   lv_obj_set_style_shadow_color(o, E_MUC, 0);
@@ -368,13 +369,13 @@ void gd_tao() {
   bong_nhe(the_tien, 16, 3, 45);
   the_moi = khoi(the_tien, 8, 0, 192, 26, lv_color_hex(0xEEEEEC), 8);   // nền xám nhạt sau dòng mới, mờ dần
   lv_obj_set_style_bg_opa(the_moi, LV_OPA_TRANSP, 0);
-  l_tieu_de = nhan(the_tien, &font_vn_14, E_MO, 16, 14, 176);
+  l_tieu_de = nhan(the_tien, &font_vn_14, E_MO, 16, 16, 176);
   lv_label_set_text(l_tieu_de, "Tiền về hôm nay");
-  l_tong = nhan(the_tien, &font_tien_28b, E_SO, 15, 34, 180);
+  l_tong = nhan(the_tien, &font_tien_28b, E_SO, 15, 40, 180);   // 2.7.0: cách tiêu đề thêm 6 px
   lv_label_set_text(l_tong, "0đ");
-  l_luot = nhan(the_tien, &font_vn_11, E_MO, 16, 70, 176);
+  l_luot = nhan(the_tien, &font_vn_11, E_MO, 16, 76, 176);
   for (int i = 0; i < SO_DONG; i++) {
-    int y = 96 + i * 28;
+    int y = THE_Y0 + i * THE_DONG;
     the_ke[i] = khoi(the_tien, 16, y - 7, 176, 1, E_KE, 0);
     the_ten[i] = nhan(the_tien, &font_vn_14, E_MUC, 16, y, 84);
     the_so[i] = nhan(the_tien, &font_vn_12b, E_XANH, 100, y + 1, 92);
@@ -641,7 +642,7 @@ void gd_cap_nhat(const TrangThai &tt, int moi_idx) {
   }
   if (moi_idx >= 0 && moi_idx < SO_DONG) {
     // Khoản mới: nền xám nhạt sau dòng đó rồi mờ dần, tổng đếm lên — không đổi màu cả thẻ.
-    lv_obj_set_y(the_moi, 96 + moi_idx * 28 - 6);
+    lv_obj_set_y(the_moi, THE_Y0 + moi_idx * THE_DONG - 6);
     lv_obj_set_style_bg_opa(the_moi, LV_OPA_COVER, 0);
     het_nhay = millis() + 6000;
     if (tong_cu >= 0 && tong_cu < tt.tong_hom_nay) {

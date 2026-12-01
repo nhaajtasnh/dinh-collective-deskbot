@@ -10,6 +10,7 @@ LV_FONT_DECLARE(font_vn_14);
 LV_FONT_DECLARE(font_vn_16b);
 LV_FONT_DECLARE(font_vn_20);
 LV_FONT_DECLARE(font_td_26b);
+LV_FONT_DECLARE(font_tien_28b);
 
 // Cùng bảng màu ESSENSE Gray với giao_dien.cpp.
 #define E_NEN   lv_color_hex(0xDDDDDD)
@@ -27,7 +28,8 @@ static const uint32_t DANG_TINH_MS = 4000;       // server chưa có số: hỏi
 static const uint32_t LOI_MS = 10000;
 static const uint32_t TU_DONG_MS = 2UL * 60 * 1000;   // không chạm 2 phút: về màn chính, quên mã
 
-static lv_obj_t *man_ds, *man_khoa;
+static lv_obj_t *man_ds, *man_khoa, *man_ct;
+#define E_RA    lv_color_hex(0xB5483B)   // tiền ra, cùng màu thẻ tiền về
 static lv_obj_t *l_td, *l_cap_nhat, *the_o, *ds, *l_trong;
 static lv_obj_t *o_nhan[APP_O], *o_gia_tri[APP_O], *o_ke[APP_O];
 static lv_obj_t *r_hang[APP_DONG], *r_chinh[APP_DONG], *r_phu[APP_DONG], *r_so[APP_DONG], *r_tag[APP_DONG], *r_ke[APP_DONG];
@@ -81,6 +83,8 @@ static lv_obj_t *nhan(lv_obj_t *cha, const lv_font_t *f, lv_color_t m, int x, in
 }
 
 static void bam_ve(lv_event_t *) { ma_dong(); }
+static bool la_ct();
+static void ve_ct(const KetQuaApp &k);
 
 static lv_obj_t *man_co_dau(lv_obj_t **td) {
   lv_obj_t *m = lv_obj_create(nullptr);
@@ -208,6 +212,11 @@ static void tao_ds() {
 }
 
 void ma_ve(const KetQuaApp &k) {
+  if (!strcmp(k.kieu, "chi_tiet") || (la_ct() && dang_mo)) {
+    ve_ct(k);
+    if (dang_mo && mo_khoa && lv_screen_active() == man_ds) lv_screen_load(man_ct);
+    return;
+  }
   lv_label_set_text(l_td, k.tieu_de[0] ? k.tieu_de : tieu_de);
   // Ô số liệu: chia đều bề ngang; không có ô nào thì danh sách lên chiếm chỗ.
   int n = k.n_o;
@@ -279,6 +288,112 @@ static void bao_loi_goc(const char *chu) {
   lv_obj_set_style_text_color(l_cap_nhat, E_CAM, 0);
 }
 
+// ── Màn chi tiết một khoản (2.7.0, phương án A một nền, chốt 02/12/2026) ────
+// Một thẻ trắng 448×266, vạch dọc chia cột trái 2/3 (số tiền, giờ, người, nội dung CK đầy đủ,
+// dòng sổ ghim đáy) và cột phải 1/3 (Quỹ rồi các mục phụ: Mục, Nhân sự, Đối tác, hoá đơn khi có…).
+static const int CT_TRAI = 4, CT_PHAI = 7, CT_W = 262, CT_X = 310, CT_WR = 122;
+static lv_obj_t *ct_loai, *ct_so, *ct_luc, *ct_ke_day, *ct_day_n, *ct_day_g, *ct_trong;
+static lv_obj_t *ct_tn[CT_TRAI], *ct_tg[CT_TRAI], *ct_pn[CT_PHAI], *ct_pg[CT_PHAI];
+
+static void tao_ct() {
+  man_ct = lv_obj_create(nullptr);
+  lv_obj_set_style_bg_color(man_ct, E_NEN, 0);
+  lv_obj_set_style_pad_all(man_ct, 0, 0);
+  lv_obj_remove_flag(man_ct, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_t *ve = nhan(man_ct, &font_vn_14, E_LINK, 16, 10);
+  lv_label_set_text(ve, "‹ Màn chính");
+  lv_obj_add_flag(ve, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_ext_click_area(ve, 12);
+  lv_obj_add_event_cb(ve, bam_ve, LV_EVENT_CLICKED, nullptr);
+  ct_loai = nhan(man_ct, &font_vn_12b, E_MO, 200, 12, 264);
+  lv_obj_set_style_text_align(ct_loai, LV_TEXT_ALIGN_RIGHT, 0);
+
+  lv_obj_t *t = khoi(man_ct, 16, 38, 448, 266, lv_color_white(), 14);
+  lv_obj_set_style_shadow_color(t, E_MUC, 0);
+  lv_obj_set_style_shadow_width(t, 12, 0);
+  lv_obj_set_style_shadow_offset_y(t, 2, 0);
+  lv_obj_set_style_shadow_opa(t, 30, 0);
+  ct_so = nhan(t, &font_tien_28b, E_SO, 16, 14, CT_W);
+  ct_luc = nhan(t, &font_vn_11, E_MO, 16, 50, CT_W);
+  khoi(t, 16, 72, CT_W, 1, E_KE, 0);
+  for (int i = 0; i < CT_TRAI; i++) {
+    ct_tn[i] = nhan(t, &font_vn_11, E_MO, 16, 0, CT_W);
+    ct_tg[i] = nhan(t, &font_vn_14, E_MUC, 16, 0, CT_W);
+  }
+  ct_ke_day = khoi(t, 16, 206, CT_W, 1, E_KE, 0);
+  ct_day_n = nhan(t, &font_vn_11, E_MO, 16, 216, CT_W);
+  ct_day_g = nhan(t, &font_vn_14, E_SO, 16, 231, CT_W);
+  ct_trong = nhan(t, &font_vn_14, E_MO, 16, 86, CT_W);
+  lv_obj_set_height(ct_trong, LV_SIZE_CONTENT);
+  lv_label_set_long_mode(ct_trong, LV_LABEL_LONG_WRAP);
+  khoi(t, 294, 16, 1, 234, E_KE, 0);                         // vạch dọc
+  for (int i = 0; i < CT_PHAI; i++) {
+    ct_pn[i] = nhan(t, &font_vn_11, E_MO, CT_X, 14 + i * 35, CT_WR);
+    ct_pg[i] = nhan(t, &font_vn_14, E_SO, CT_X, 28 + i * 35, CT_WR);
+  }
+}
+
+static void an(lv_obj_t *o, bool an_) { if (an_) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN); else lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN); }
+
+static void ve_ct(const KetQuaApp &k) {
+  const char *td = k.tieu_de[0] ? k.tieu_de : tieu_de;
+  if (k.loi[0]) {                                             // Notion lỗi: báo ở góc phải đầu màn
+    lv_label_set_text(ct_loai, k.loi);
+    lv_obj_set_style_text_color(ct_loai, E_CAM, 0);
+  } else {
+    lv_label_set_text(ct_loai, !strcmp(td, "Khoản chi") ? "KHOẢN CHI" : !strcmp(td, "Tiền về") ? "TIỀN VỀ" : td);
+    lv_obj_set_style_text_color(ct_loai, E_MO, 0);
+  }
+  bool co = k.n_o > 0;
+  // Tiền về: thêm "+" như trên thẻ (sidebot chỉ gửi dấu trừ cho khoản chi).
+  char so[40];
+  bool vao = co && strcmp(k.o[0].mau, "loi") && k.o[0].gia_tri[0] >= '0' && k.o[0].gia_tri[0] <= '9';
+  snprintf(so, sizeof so, "%s%s", vao ? "+" : "", co ? k.o[0].gia_tri : "");
+  lv_label_set_text(ct_so, so);
+  lv_obj_set_style_text_color(ct_so, co && !strcmp(k.o[0].mau, "loi") ? E_RA : E_XANH, 0);
+  lv_label_set_text(ct_luc, k.n_o > 2 ? k.o[2].gia_tri : "");
+
+  int nt = 0, np = 0, y = 82;
+  bool co_day = false;
+  for (int i = 0; i < k.n_dong; i++) {
+    const AppDong &d = k.dong[i];
+    if (d.phai) {
+      if (np >= CT_PHAI) continue;
+      lv_label_set_text(ct_pn[np], d.phu);
+      lv_label_set_text(ct_pg[np], d.chinh);
+      np++;
+    } else if (d.day) {
+      co_day = true;
+      lv_label_set_text(ct_day_n, d.phu);
+      lv_label_set_text(ct_day_g, d.chinh);
+      lv_obj_set_style_text_color(ct_day_g, !strcmp(d.mau, "cho") ? E_CAM : E_SO, 0);
+    } else if (nt < CT_TRAI && y < 186) {
+      lv_obj_t *n = ct_tn[nt], *g = ct_tg[nt];
+      lv_obj_set_y(n, y);
+      lv_label_set_text(n, d.phu);
+      const lv_font_t *f = d.dam ? &font_vn_16b : &font_vn_14;
+      int lh = lv_font_get_line_height(f);
+      int dong = d.dai ? max(1, min(3, (204 - y - 15) / lh)) : 1;   // nội dung CK: tối đa 3 dòng, trên vạch dòng sổ
+      lv_obj_set_style_text_font(g, f, 0);
+      lv_obj_set_style_text_color(g, d.dam ? E_SO : E_MUC, 0);
+      lv_obj_set_y(g, y + 15);
+      lv_obj_set_height(g, lh * dong + 2);   // +2: LONG_DOT cắt hụt một dòng nếu vừa khít
+      lv_label_set_long_mode(g, LV_LABEL_LONG_DOT);
+      lv_label_set_text(g, d.chinh);
+      y += 15 + lh * dong + 8;
+      nt++;
+    }
+  }
+  for (int i = 0; i < CT_TRAI; i++) { an(ct_tn[i], i >= nt); an(ct_tg[i], i >= nt); }
+  for (int i = 0; i < CT_PHAI; i++) { an(ct_pn[i], i >= np); an(ct_pg[i], i >= np); }
+  an(ct_ke_day, !co_day); an(ct_day_n, !co_day); an(ct_day_g, !co_day);
+  an(ct_trong, k.n_dong > 0);
+  lv_label_set_text(ct_trong, k.trong[0] ? k.trong : "");
+}
+
+static bool la_ct() { return !strncmp(ten_app, "gd-", 3); }
+static lv_obj_t *man_noi_dung() { return la_ct() ? man_ct : man_ds; }
+
 static void ve_trong(const char *chu) {
   memset(kq, 0, sizeof(KetQuaApp));
   snprintf(kq->trong, sizeof kq->trong, "%s", chu);
@@ -294,6 +409,7 @@ static void tao_neu_chua() {
   if (man_ds) return;
   tao_ds();
   tao_khoa();
+  tao_ct();
 }
 
 void ma_mo(const char *ten, const char *td, bool pin_) {
@@ -319,7 +435,7 @@ void ma_mo(const char *ten, const char *td, bool pin_) {
   } else {
     ve_trong("Đang tải…");
     lv_label_set_text(l_td, tieu_de);
-    lv_screen_load(man_ds);
+    lv_screen_load(man_noi_dung());
     cho_kq = true;
     lan_hoi = millis();
     app_hoi(ten_app, can_pin ? pin : "");
@@ -345,7 +461,7 @@ static void nhan_kq() {
   cho_kq = false;
   lan_hoi = millis();
   if (kq->ma == 200) {
-    if (!mo_khoa) { mo_khoa = true; lv_screen_load(man_ds); }
+    if (!mo_khoa) { mo_khoa = true; lv_screen_load(man_noi_dung()); }
     if (can_pin && n_pin == 4) { memcpy(pin_nho, pin, sizeof pin_nho); pin_luc = millis(); }
     co_so = co_so || !kq->dang_tinh;
     if (!kq->dang_tinh) snprintf(cap_nhat_cuoi, sizeof cap_nhat_cuoi, "%s", kq->cap_nhat);
