@@ -14,6 +14,7 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 - **Bộ icon thời tiết đúng Widgy**: cần ảnh chụp màn Widgy gốc nếu muốn khớp từng icon.
 
 ### Chờ kiểm trên máy thật
+- 2.7.1: bo chạy vài ngày không còn "lần trước bo vừa treo (watchdog …)" ở Cài đặt › Hệ thống. Nếu vẫn có, dòng đó giờ kèm `bt …` (backtrace) — gửi Claude để giải mã bằng `firmware.elf` của Release 2.7.1.
 - 2.7.0: màn chi tiết khoản kiểu mới (một nền, 2/3 | 1/3) đọc dễ chưa, nội dung CK dài có đủ 3 dòng; thẻ tiền về xếp đúng theo giờ giao dịch kể cả sau khi sidebot deploy lại; tiêu đề "Tiền về hôm nay" cách số tổng vừa chưa.
 - 2.6.0: chấm "Hệ thống ổn" góc trái thanh trên (cần sidebot #320 deploy trước; sidebot cũ thì chấm ẩn); chạm chấm mở app Hệ thống, 4 ô + PR khớp GitHub. Cần env `GITHUB_TOKEN` trên sidebot cho phần PR/CI/deploy web.
 - 2.5.0: màn Đèn hiện đủ 6 đèn; đặt tên + xếp 4 phòng ở deskbot.local/den (nút Nháy đúng đèn); chạm ô bật/tắt, giữ lâu mở màn chỉnh, "Tắt hết/Bật hết" từng phòng.
@@ -27,8 +28,14 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 - NVS `manhinh`: `ssid`/`pass` vẫn là mạng đang dùng; danh sách Wi-Fi ở `w0..w3`/`k0..k3`; đèn ở `den_ds` (id, ip, phòng, có màu, có ct, tên; tách bằng tab) + `den_phong` (mỗi dòng một phòng) từ 2.5.0; khoá `den_ip`/`den_mau`/`den_ct` của 2.2.0 bỏ. Tên phòng/đèn trong Apple Home nằm ở iCloud, bo không đọc được — đặt lại ở deskbot.local/den.
 - Đường dẫn `/man-hinh/tien-ve` + header `X-Man-Hinh-Token` (sidebot) và ngăn NVS `manhinh` giữ tên cũ có chủ ý: đổi thì bo mất kết nối / quên cài đặt.
 - Bấm "Huỷ, giữ Wi-Fi cũ" ở màn cài Wi-Fi = khởi động lại có chủ ý (tắt Wi-Fi riêng deskbot-XXXX).
-- Task mạng chạy CPU1 (watchdog chỉ canh IDLE0); bộ đệm VÀ mọi cấp phát của LVGL nằm PSRAM (`src/lv_bo_nho.c`, từ 2.1.1) — Mbed TLS cần RAM trong; thêm màn LVGL bằng malloc thường từng làm bo mất kết nối (2.1.0).
+- Task mạng chạy CPU1. Watchdog của Arduino-ESP32 3.x/4.x canh IDLE CẢ HAI lõi (ghi chú cũ "chỉ IDLE0" sai); từ 2.7.1 bo tự bỏ IDLE1 khỏi watchdog lúc khởi động vì `Stream::timedRead()` (HTTPClient đọc header/chunk) quay bận không nhường CPU tới hết timeout — thay bằng `tien_ve_nhip()`: task tiền về đứng > 2 phút thì loop() khởi động lại bo; bộ đệm VÀ mọi cấp phát của LVGL nằm PSRAM (`src/lv_bo_nho.c`, từ 2.1.1) — Mbed TLS cần RAM trong; thêm màn LVGL bằng malloc thường từng làm bo mất kết nối (2.1.0).
 - App Quỹ/Đơn hàng/Hoá đơn hỏi `/man-hinh/app/<ten>` bằng CHÍNH task + kết nối TLS của tiền về (không mở phiên TLS thứ hai); dữ liệu app là mảng char trong PSRAM, JsonDocument cấp phát PSRAM. Mã PIN Quỹ chỉ kiểm ở sidebot (repo công khai), bo không lưu mã vào flash: chỉ giữ trong RAM 2 phút kể từ lần dùng cuối (2.4.0).
+
+## [2.7.1] — 02/12/2026
+
+- **Sửa bo bị watchdog khởi động lại** (Nhật Ánh 02/12, bản 2.6.0: "lần trước bo vừa treo (watchdog) · task tien_ve pc 400559dd"). Giải mã: pc nằm trong ROM `_xtos_set_intlevel`, chỉ được gọi từ `xTaskGetCurrentTaskHandle`/`xPortInIsrContext` (khoá mutex của lwIP/Mbed TLS) → task `tien_ve` đang quay một vòng đọc mạng không nghỉ. Thủ phạm: `HTTPClient` đọc dòng header / dòng độ dài chunk bằng `Stream::readStringUntil()` → `timedRead()` lặp `read()` KHÔNG nhường CPU tới hết timeout (8 s tiền về, 15 s app). Wi-Fi yếu (−66 dBm) làm một gói đến dở là CPU1 bận liền > 5 s, IDLE1 không được chạy, watchdog bắn. Trước giờ tưởng watchdog chỉ canh IDLE0 (đúng với Arduino-ESP32 2.x), nhưng 3.x/4.x canh cả IDLE1.
+- Cách sửa: lúc khởi động bỏ IDLE1 khỏi watchdog (`disableCore1WDT()`); thay vào đó loop() theo dõi nhịp task tiền về, đứng thật > 2 phút thì tự khởi động lại và lần sau Hệ thống ghi "tự khởi động lại: mạng tiền về đứng > 2 phút".
+- Hệ thống ghi rõ loại watchdog (ngắt / task) và **cả backtrace** của core dump, không chỉ task + pc, để lần sau giải mã được ngay hàm gây treo.
 
 ## [2.7.0] — 02/12/2026
 

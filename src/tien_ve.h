@@ -33,3 +33,5 @@ void tls_mo();
 void tien_ve_dong_ket_noi();   // đóng kết nối giữ sẵn (gọi khi đang giữ tls_khoa)
 // Lỗi lần hỏi gần nhất: 0 = ổn; >0 mã HTTP; <0 lỗi mạng. Số lần lỗi liên tiếp.
 int tien_ve_loi(int *lien_tiep = nullptr);
+// millis() lần cuối task tiền về đi hết một vòng (2.7.1: loop() khởi động lại bo nếu đứng quá lâu).
+uint32_t tien_ve_nhip();
