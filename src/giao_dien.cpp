@@ -4,6 +4,7 @@
 #include "cau_hinh.h"
 #include "man_cho.h"
 #include "man_app.h"
+#include "man_den.h"
 #include <lvgl.h>
 
 LV_FONT_DECLARE(font_vn_14);
@@ -211,11 +212,29 @@ static void keo_am(lv_event_t *e) {
   if (ham_am_luong) ham_am_luong(lv_slider_get_value(tr_am), lv_event_get_code(e) == LV_EVENT_RELEASED);
 }
 static void mo_cd(lv_event_t *) { lv_screen_load(man_cd); }
+
+// ── Cài đặt › Wi-Fi (2.2.0): các mạng đã lưu, chạm để chuyển ──
+static lv_obj_t *bang_wifi, *wf_nhom, *wf_hang[4], *wf_ten[4], *wf_phai[4], *wf_xoa[4], *wf_them;
+static int wifi_so = 0;
+static void mo_wifi(lv_event_t *) { lv_obj_remove_flag(bang_wifi, LV_OBJ_FLAG_HIDDEN); }
+static void dong_wifi(lv_event_t *) { lv_obj_add_flag(bang_wifi, LV_OBJ_FLAG_HIDDEN); }
+static void chon_wifi(lv_event_t *e) {
+  int i = (intptr_t)lv_event_get_user_data(e);
+  if (i == 0) return;                          // đang dùng rồi
+  wifi_so = i; su_kien = SK_CHON_WIFI;
+}
+static void xoa_wifi(lv_event_t *e) {
+  wifi_so = (intptr_t)lv_event_get_user_data(e); su_kien = SK_XOA_WIFI;
+  lv_event_stop_bubbling(e);
+}
+static void them_wifi(lv_event_t *) { su_kien = SK_CAI_LAI_WIFI; }
+int gd_wifi_so() { return wifi_so; }
 static void ve_chinh(lv_event_t *) { lv_screen_load(man_chinh); }
 static void mo_quy(lv_event_t *) { ma_mo("quy", "Quỹ", true); }
 static void mo_don(lv_event_t *) { ma_mo("don-hang", "Đơn hàng", false); }
 static void mo_hoa_don(lv_event_t *) { ma_mo("hoa-don", "Hoá đơn", false); }
 static void mo_kho(lv_event_t *) { ma_mo("kho", "Kho", false); }
+static void mo_den(lv_event_t *) { md_mo(); }
 static void sap_co(lv_event_t *e) {
   char b[48];
   snprintf(b, sizeof b, "%s: sắp có", (const char *)lv_event_get_user_data(e));
@@ -319,7 +338,7 @@ void gd_tao() {
     lv_obj_set_style_text_align(the_so[i], LV_TEXT_ALIGN_RIGHT, 0);
   }
 
-  o_app(0, &app_den_52, "Đèn", sap_co);
+  o_app(0, &app_den_52, "Đèn", mo_den);
   o_app(1, &app_cai_dat_52, "Cài đặt", mo_cd);
   o_app(2, &app_quy_52, "Quỹ", mo_quy);
   o_app(3, &app_lich_52, "Lịch", sap_co);
@@ -397,7 +416,7 @@ void gd_tao() {
   lv_obj_t *l_xoay;
   hang_cd(nhom, 2, &app_don_hang_30, "Xoay màn hình", bam_xoay, &l_xoay);
   lv_label_set_text(l_xoay, "Lật 180°  ›");
-  hang_cd(nhom, 3, &app_thoi_tiet_30, "Wi-Fi", bam_wifi, &l_wifi_cd);
+  hang_cd(nhom, 3, &app_thoi_tiet_30, "Wi-Fi", mo_wifi, &l_wifi_cd);
   hang_cd(nhom, 4, &app_cai_dat_30, "Cập nhật", bam_cap_nhat, &l_cn_cd);
   lv_label_set_text(l_cn_cd, "Kiểm tra  ›");
   lv_obj_t *l_ht;
@@ -418,6 +437,47 @@ void gd_tao() {
   l_tt = nhan(tt_nhom, &font_vn_14, E_SO, 16, 14, 416);
   cho_xuong_dong(l_tt);
   lv_obj_add_flag(bang_tt, LV_OBJ_FLAG_HIDDEN);
+
+  // ── Cài đặt › Wi-Fi: phủ lên Cài đặt như Hệ thống ──
+  bang_wifi = khoi(man_cd, 0, 0, 480, 320, E_NEN, 0);
+  lv_obj_add_flag(bang_wifi, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_t *wf_ve = nhan(bang_wifi, &font_vn_14, C_XANH, 16, 10);
+  lv_label_set_text(wf_ve, "‹ Cài đặt");
+  lv_obj_add_flag(wf_ve, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_ext_click_area(wf_ve, 10);
+  lv_obj_add_event_cb(wf_ve, dong_wifi, LV_EVENT_CLICKED, nullptr);
+  lv_label_set_text(nhan(bang_wifi, &font_td_26b, E_SO, 16, 30), "Wi-Fi");
+  wf_nhom = khoi(bang_wifi, 16, 70, 448, 5 * HH, lv_color_white(), 14);
+  lv_obj_set_style_clip_corner(wf_nhom, true, 0);
+  for (int i = 0; i < 4; i++) {
+    lv_obj_t *h = khoi(wf_nhom, 0, i * HH, 448, HH, lv_color_white(), 0);
+    lv_obj_add_flag(h, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_style_bg_color(h, lv_color_hex(0xEEEEEC), LV_STATE_PRESSED);
+    lv_obj_add_event_cb(h, chon_wifi, LV_EVENT_CLICKED, (void *)(intptr_t)i);
+    if (i) khoi(h, 16, 0, 432, 1, E_KE, 0);
+    wf_hang[i] = h;
+    wf_ten[i] = nhan(h, &font_vn_16, E_SO, 16, (HH - 20) / 2, 250);
+    wf_phai[i] = nhan(h, &font_vn_14, E_MO, 270, (HH - 18) / 2 + 1, 162);
+    lv_obj_set_style_text_align(wf_phai[i], LV_TEXT_ALIGN_RIGHT, 0);
+    wf_xoa[i] = nhan(h, &font_vn_14, C_DO, 270, (HH - 18) / 2 + 1);
+    lv_label_set_text(wf_xoa[i], "Xoá");
+    lv_obj_add_flag(wf_xoa[i], LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_ext_click_area(wf_xoa[i], 10);
+    lv_obj_add_event_cb(wf_xoa[i], xoa_wifi, LV_EVENT_CLICKED, (void *)(intptr_t)i);
+  }
+  wf_them = khoi(wf_nhom, 0, 0, 448, HH, lv_color_white(), 0);
+  lv_obj_add_flag(wf_them, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_style_bg_color(wf_them, lv_color_hex(0xEEEEEC), LV_STATE_PRESSED);
+  lv_obj_add_event_cb(wf_them, them_wifi, LV_EVENT_CLICKED, nullptr);
+  khoi(wf_them, 16, 0, 432, 1, E_KE, 0);
+  lv_label_set_text(nhan(wf_them, &font_vn_16, C_XANH, 16, (HH - 20) / 2), "Thêm Wi-Fi khác…");
+  lv_obj_t *wf_goi_y = nhan(bang_wifi, &font_vn_11, E_MO, 16, 0, 448);
+  cho_xuong_dong(wf_goi_y);
+  lv_obj_set_y(wf_goi_y, 0);
+  lv_obj_set_user_data(bang_wifi, wf_goi_y);
+  lv_label_set_text(wf_goi_y, "Chạm mạng khác để chuyển (deskbot khởi động lại). Lúc mở máy không vào được "
+                              "mạng chính thì tự thử lần lượt các mạng đã lưu.");
+  lv_obj_add_flag(bang_wifi, LV_OBJ_FLAG_HIDDEN);
 
   // ── Màn chờ Wi-Fi ────────────────────────────────────────────────────────
   man_cho = man_moi();
@@ -600,6 +660,24 @@ void gd_mo_cd() { lv_screen_load(man_cd); }
 bool gd_o_man_chinh_thuc() { return lv_screen_active() == man_chinh; }
 bool gd_o_man_chinh() { return lv_screen_active() == man_chinh && lv_obj_has_flag(bang_tt, LV_OBJ_FLAG_HIDDEN); }
 void gd_ve_man_chinh() { lv_screen_load(man_chinh); }
+
+void gd_dat_ds_wifi(const String *ten, int n) {
+  for (int i = 0; i < 4; i++) {
+    if (i >= n) { lv_obj_add_flag(wf_hang[i], LV_OBJ_FLAG_HIDDEN); continue; }
+    lv_obj_remove_flag(wf_hang[i], LV_OBJ_FLAG_HIDDEN);
+    lv_label_set_text(wf_ten[i], ten[i].c_str());
+    lv_label_set_text(wf_phai[i], i == 0 ? "Đang dùng" : "Chuyển  ›");
+    lv_obj_set_style_text_color(wf_phai[i], i == 0 ? E_XANH : E_MO, 0);
+    // "Xoá" đứng trái chữ "Chuyển", chỉ với mạng không dùng.
+    if (i == 0) lv_obj_add_flag(wf_xoa[i], LV_OBJ_FLAG_HIDDEN);
+    else { lv_obj_remove_flag(wf_xoa[i], LV_OBJ_FLAG_HIDDEN); lv_obj_set_x(wf_xoa[i], 290); }
+  }
+  lv_obj_set_y(wf_them, (n < 0 ? 0 : n) * HH);
+  if (n >= 4) lv_obj_add_flag(wf_them, LV_OBJ_FLAG_HIDDEN); else lv_obj_remove_flag(wf_them, LV_OBJ_FLAG_HIDDEN);
+  int cao = (n >= 4 ? 4 : n + 1) * HH;
+  lv_obj_set_height(wf_nhom, cao);
+  lv_obj_set_y((lv_obj_t *)lv_obj_get_user_data(bang_wifi), 70 + cao + 10);
+}
 
 SuKien gd_su_kien() { SuKien s = su_kien; su_kien = SK_KHONG; return s; }
 
