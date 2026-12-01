@@ -202,7 +202,7 @@ static void man_wifi_xong() {
 
 // Lỗi khi chưa lấy được lần nào: in một dòng [fail] + gợi ý (tiếng Anh), vẫn thử lại.
 static void man_wifi_loi(int ma) {
-  term_dong("[fail] server %d", ma);
+  term_dong("[fail] server %d  ram %uk", ma, (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024));
   term_dong("       %s", ma == 401 ? "token rejected. tap screen to re-enter."
                         : ma == 503 ? "display endpoint closed on server."
                         : "server waking up. retrying...");

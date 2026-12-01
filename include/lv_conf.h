@@ -3,7 +3,7 @@
 #pragma once
 #define LV_CONF_H
 #define LV_COLOR_DEPTH 16
-#define LV_USE_STDLIB_MALLOC  LV_STDLIB_CLIB   // malloc của ESP32 (có PSRAM)
+#define LV_USE_STDLIB_MALLOC  LV_STDLIB_CUSTOM // src/lv_bo_nho.c: mọi cấp phát LVGL vào PSRAM (2.1.1)
 #define LV_USE_STDLIB_STRING  LV_STDLIB_CLIB
 #define LV_USE_STDLIB_SPRINTF LV_STDLIB_CLIB
 #define LV_DEF_REFR_PERIOD 20
