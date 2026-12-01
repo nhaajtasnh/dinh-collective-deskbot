@@ -33,7 +33,10 @@ static lv_obj_t *o_nhan[APP_O], *o_gia_tri[APP_O], *o_ke[APP_O];
 static lv_obj_t *r_hang[APP_DONG], *r_chinh[APP_DONG], *r_phu[APP_DONG], *r_so[APP_DONG], *r_tag[APP_DONG], *r_ke[APP_DONG];
 static lv_obj_t *cham[4], *l_khoa_tt, *l_khoa_td;
 
-static char ten_app[12], tieu_de[32];
+static char ten_app[40], tieu_de[32];
+static char pin_nho[5];             // mã đúng gần nhất, quên sau NHO_PIN_MS
+static uint32_t pin_luc;
+static const uint32_t NHO_PIN_MS = 2UL * 60 * 1000;
 static bool can_pin, mo_khoa, dang_mo, cho_kq;
 static char pin[5];
 static int n_pin;
@@ -126,7 +129,7 @@ static void tao_khoa() {
   lv_obj_t *g = nhan(the, &font_vn_14, E_MO, 16, 42, 176);
   lv_obj_set_height(g, LV_SIZE_CONTENT);
   lv_label_set_long_mode(g, LV_LABEL_LONG_WRAP);
-  lv_label_set_text(g, "Mã 4 số để xem số dư các quỹ. Rời app là tự khoá lại.");
+  lv_label_set_text(g, "Mã 4 số để xem quỹ và chi tiết khoản tiền. Nhập một lần dùng được 2 phút.");
   for (int i = 0; i < 4; i++) {
     cham[i] = khoi(the, 55 + i * 28, 124, 14, 14, E_SO, 7);
     lv_obj_set_style_border_color(cham[i], E_MO, 0);
@@ -305,7 +308,10 @@ void ma_mo(const char *ten, const char *td, bool pin_) {
   n_pin = 0;
   memset(pin, 0, sizeof pin);
   lv_obj_scroll_to_y(ds, 0, LV_ANIM_OFF);
-  if (can_pin) {
+  bool nho = can_pin && pin_nho[0] && millis() - pin_luc < NHO_PIN_MS;
+  if (can_pin && !nho) pin_nho[0] = 0;
+  if (nho) { memcpy(pin, pin_nho, sizeof pin); n_pin = 4; mo_khoa = true; }
+  if (can_pin && !nho) {
     lv_label_set_text(l_khoa_td, tieu_de);
     ma_ve_khoa("", 0, 0);
     cho_kq = false;
@@ -316,7 +322,7 @@ void ma_mo(const char *ten, const char *td, bool pin_) {
     lv_screen_load(man_ds);
     cho_kq = true;
     lan_hoi = millis();
-    app_hoi(ten_app, "");
+    app_hoi(ten_app, can_pin ? pin : "");
   }
 }
 
@@ -340,6 +346,7 @@ static void nhan_kq() {
   lan_hoi = millis();
   if (kq->ma == 200) {
     if (!mo_khoa) { mo_khoa = true; lv_screen_load(man_ds); }
+    if (can_pin && n_pin == 4) { memcpy(pin_nho, pin, sizeof pin_nho); pin_luc = millis(); }
     co_so = co_so || !kq->dang_tinh;
     if (!kq->dang_tinh) snprintf(cap_nhat_cuoi, sizeof cap_nhat_cuoi, "%s", kq->cap_nhat);
     if (!kq->dang_tinh || !co_so) ma_ve(*kq);
@@ -350,8 +357,9 @@ static void nhan_kq() {
   char b[96];
   if (can_pin && (!mo_khoa || kq->ma == 403 || kq->ma == 429)) {
     // Đang ở (hoặc phải quay về) màn khoá.
-    if (mo_khoa) { mo_khoa = false; lv_screen_load(man_khoa); }
+    if (mo_khoa) { mo_khoa = false; lv_label_set_text(l_khoa_td, tieu_de); lv_screen_load(man_khoa); }
     memset(pin, 0, sizeof pin);
+    if (kq->ma == 403 || kq->ma == 429) pin_nho[0] = 0;   // mã nhớ đã bị đổi trên server
     if (kq->ma == 403) snprintf(b, sizeof b, "Sai mã · còn %d lần thử", kq->con);
     else if (kq->ma == 429) snprintf(b, sizeof b, "Sai quá nhiều lần · thử lại sau %d phút", (kq->khoa_giay + 59) / 60);
     else if (kq->ma == 503) snprintf(b, sizeof b, "Server chưa đặt mã (MAN_HINH_PIN)");

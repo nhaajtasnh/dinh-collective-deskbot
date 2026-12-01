@@ -4,7 +4,7 @@
 struct GiaoDich {
   uint32_t seq = 0;
   int64_t so_tien = 0;               // âm = tiền ra (2.3.0)
-  String noi_dung, nguoi_gui, quy, gio;
+  String id, noi_dung, nguoi_gui, quy, gio;   // id = id Casso (chạm dòng → chi tiết, 2.4.0)
   bool noi_bo = false;
 };
 

@@ -13,7 +13,7 @@ struct AppO { char nhan[32], gia_tri[32], mau[6]; };
 struct AppDong { char chinh[96], phu[128], so[28], tag[40], mau[6]; bool muc; };   // muc = dòng tiêu đề mục
 
 struct KetQuaApp {
-  char ten[12];
+  char ten[40];        // "quy"… hoặc "gd-<id Casso>" (chi tiết một khoản, 2.4.0)
   int ma;              // 200 = có số; 401 token; 403 sai mã; 429 khoá; 503 server chưa bật; <0 mạng
   int con, khoa_giay;  // 403: còn sai được mấy lần; 429: còn khoá mấy giây
   bool dang_tinh;      // server chưa có số, hỏi lại sau vài giây
