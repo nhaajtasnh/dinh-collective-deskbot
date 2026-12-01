@@ -13,6 +13,7 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 - **Bộ icon thời tiết đúng Widgy**: cần ảnh chụp màn Widgy gốc nếu muốn khớp từng icon.
 
 ### Chờ kiểm trên máy thật
+- 2.3.0: khoản chi thật (chuyển khoản đi từ MB/TCB) hiện "−…đ" đỏ gạch trên thẻ, kêu tiếng "tòng" đi xuống (khác ting) — nghe có dễ phân biệt / có khó chịu không; dòng "đã chi …" dưới tổng; chuyển quỹ nội bộ đi ra vẫn xám, không kêu. Cần sidebot có `?ra=1` (deploy trước).
 - 2.2.0: app Đèn tìm thấy đèn Yeelight (đèn đổi màu, LAN Control đã bật) sau khi deskbot vào CÙNG Wi-Fi với đèn; bật/tắt, kéo độ sáng, chọn trắng/màu đúng; đổi đèn bằng điện thoại thì màn đổi theo. Cài đặt › Wi-Fi: thêm mạng qua "Thêm Wi-Fi khác…", chuyển mạng bằng một chạm; tắt mạng chính thì lúc mở máy tự vào mạng dự phòng.
 - 2.0.4: nền xám nhạt + tổng đếm lên khi có tiền về đã đủ nổi chưa; icon HomeKit trên màn thật.
 - 2.1.0: app Đơn hàng / Hoá đơn khớp Notion; cuộn danh sách bằng tay có mượt không. (Quỹ: đã đặt `MAN_HINH_PIN`, số dư khớp DC_Funds — người dùng xác nhận 01/12.)
@@ -25,6 +26,12 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 - Bấm "Huỷ, giữ Wi-Fi cũ" ở màn cài Wi-Fi = khởi động lại có chủ ý (tắt Wi-Fi riêng deskbot-XXXX).
 - Task mạng chạy CPU1 (watchdog chỉ canh IDLE0); bộ đệm VÀ mọi cấp phát của LVGL nằm PSRAM (`src/lv_bo_nho.c`, từ 2.1.1) — Mbed TLS cần RAM trong; thêm màn LVGL bằng malloc thường từng làm bo mất kết nối (2.1.0).
 - App Quỹ/Đơn hàng/Hoá đơn hỏi `/man-hinh/app/<ten>` bằng CHÍNH task + kết nối TLS của tiền về (không mở phiên TLS thứ hai); dữ liệu app là mảng char trong PSRAM, JsonDocument cấp phát PSRAM. Mã PIN Quỹ chỉ kiểm ở sidebot (repo công khai), bo không lưu mã: rời app hoặc 2 phút không chạm là quên.
+
+## [2.3.0] — 01/12/2026
+
+- **Báo cả tiền ra** (Nhật Ánh 01/12: *"deskbot sẽ báo cả tiền ra nữa"*). Bo hỏi `/man-hinh/tien-ve?ra=1` (sidebot cùng ngày): khoản ra có `so_tien` âm, kèm `tong_ra_hom_nay`. Trên thẻ "Tiền về hôm nay": dòng tiền ra hiện **"−1.200.000đ" màu đỏ gạch dịu** `#B5483B` (tiền vào vẫn xanh, nội bộ vẫn xám), tên = bên nhận; dòng mới vẫn nền xám mờ dần như tiền vào; tổng lớn VẪN chỉ là tiền vào, dòng dưới đổi thành "N lượt · đã chi …đ" khi hôm nay có chi. Màn chờ: chip góc phải hiện khoản mới nhất cả vào lẫn ra, chấm đỏ gạch thay chấm xanh khi là tiền ra.
+- **Tiếng riêng cho tiền ra**: hai nốt mềm đi XUỐNG (E6 → A5), nhỏ và ngắn hơn ting (tối đa 2 lần mỗi lượt), phát sau ting nếu cùng lúc có cả vào lẫn ra; tắt tiếng thì cũng im. Chuyển quỹ nội bộ đi ra không kêu.
+- Ảnh xem trước: project files `man-hinh-tien-ve/deskbot-2.3.0-tien-ra.png`, repo `xem-truoc/man-chinh-tien-ra.png`, `xem-truoc/man-cho-tien-ra.png`.
 
 ## [2.2.0] — 01/12/2026
 

@@ -24,4 +24,4 @@ bool mc_da_cham();                                  // đọc xong thì xoá
 void mc_gio(int gio, int phut, const char *duong_lich, const char *am_lich);
 void mc_thoi_tiet(const MCThoiTiet &t);
 void mc_thoi_tiet_loi(const char *chu);           // chưa có dữ liệu: ghi lý do thay "đang tải"
-void mc_tien(const char *so_tien, const char *chi_tiet);   // so_tien rỗng = ẩn chip
+void mc_tien(const char *so_tien, const char *chi_tiet, bool ra = false);   // so_tien rỗng = ẩn chip; ra = chấm đỏ gạch

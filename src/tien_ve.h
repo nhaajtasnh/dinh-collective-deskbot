@@ -3,7 +3,7 @@
 
 struct GiaoDich {
   uint32_t seq = 0;
-  int64_t so_tien = 0;
+  int64_t so_tien = 0;               // âm = tiền ra (2.3.0)
   String noi_dung, nguoi_gui, quy, gio;
   bool noi_bo = false;
 };
@@ -13,6 +13,8 @@ struct TrangThai {
   uint32_t moi_nhat = 0;
   int64_t tong_hom_nay = 0;
   int so_luot = 0;
+  int64_t tong_ra = 0;                // tổng đã chi hôm nay (số dương, không gồm nội bộ)
+  int so_luot_ra = 0;
   bool tong_co_the_thieu = false;
   GiaoDich gd[12];
   int n = 0;
