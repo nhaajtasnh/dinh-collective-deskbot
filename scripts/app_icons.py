@@ -2,7 +2,7 @@
 from PIL import Image, ImageDraw
 import sys
 SRC='/tmp/claude-0/mock/'
-ten={'money':'quy','calendar':'lich','setting':'cai_dat','things':'don_hang','mail':'hoa_don','weather':'thoi_tiet','homekit':'den','remote':'am_luong','security':'he_thong','camera':'chup_man'}
+ten={'money':'quy','calendar':'lich','setting':'cai_dat','things':'don_hang','mail':'hoa_don','weather':'thoi_tiet','homekit':'den','remote':'am_luong','security':'he_thong','camera':'chup_man','stock':'kho'}
 out=['// Icon app bộ ESSENSE (Gray), RGB565 + kênh alpha (bo góc 22.5% kiểu iOS). Sinh bằng scripts/app_icons.py.','#include <lvgl.h>','']
 def lam(n,sz):
     im=Image.open(SRC+n+'.jpg').convert('RGB').resize((sz*4,sz*4),Image.LANCZOS).resize((sz,sz),Image.LANCZOS)

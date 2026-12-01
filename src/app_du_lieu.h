@@ -1,5 +1,5 @@
 #pragma once
-// Dữ liệu các app Quỹ / Đơn hàng / Hoá đơn (2.1.0). Sidebot `GET /man-hinh/app/<ten>` trả một
+// Dữ liệu các app Quỹ / Đơn hàng / Hoá đơn / Kho (2.1.0, Kho từ 2.1.2). Sidebot `GET /man-hinh/app/<ten>` trả một
 // dạng JSON chung đã định dạng sẵn (số tiền, giờ VN); bo chỉ vẽ — xem utils/man_hinh_app.py
 // bên sidebot. Hỏi bằng CHÍNH task + kết nối TLS của tiền về (tien_ve.cpp): hai phiên TLS cùng
 // lúc dễ hết RAM trong (Mbed TLS). Mảng char cố định, struct nằm trong PSRAM: không cấp phát
@@ -7,10 +7,10 @@
 #include <Arduino.h>
 
 #define APP_O    4
-#define APP_DONG 15
+#define APP_DONG 30   // Quỹ: số dư từng quỹ + giao dịch gần đây (2.1.2)
 
 struct AppO { char nhan[32], gia_tri[32], mau[6]; };
-struct AppDong { char chinh[96], phu[128], so[28], tag[40], mau[6]; };
+struct AppDong { char chinh[96], phu[128], so[28], tag[40], mau[6]; bool muc; };   // muc = dòng tiêu đề mục
 
 struct KetQuaApp {
   char ten[12];

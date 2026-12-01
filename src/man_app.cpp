@@ -22,7 +22,7 @@ LV_FONT_DECLARE(font_td_26b);
 #define E_DO    lv_color_hex(0xC4372C)
 #define E_LINK  lv_color_hex(0x1F74C9)
 
-static const uint32_t HOI_LAI_MS = 30000;        // app đang mở: hỏi lại mỗi 30 giây
+static const uint32_t HOI_LAI_MS = 10000;        // app đang mở: hỏi lại mỗi 10 giây (server giữ số 10–60 s)
 static const uint32_t DANG_TINH_MS = 4000;       // server chưa có số: hỏi lại sớm
 static const uint32_t LOI_MS = 10000;
 static const uint32_t TU_DONG_MS = 2UL * 60 * 1000;   // không chạm 2 phút: về màn chính, quên mã
@@ -239,13 +239,18 @@ void ma_ve(const KetQuaApp &k) {
     lv_obj_remove_flag(r_hang[i], LV_OBJ_FLAG_HIDDEN);
     if (i) lv_obj_remove_flag(r_ke[i], LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(r_ke[i], LV_OBJ_FLAG_HIDDEN);
     lv_label_set_text(r_chinh[i], d.chinh);
+    // Dòng tiêu đề mục (vd "Giao dịch gần đây" trong Quỹ): chữ nhỏ xám sát đáy hàng.
+    lv_obj_set_style_text_font(r_chinh[i], d.muc ? &font_vn_12b : &font_vn_14, 0);
+    lv_obj_set_style_text_color(r_chinh[i], d.muc ? E_MO : E_SO, 0);
     lv_label_set_text(r_phu[i], d.phu);
     lv_label_set_text(r_so[i], d.so);
-    lv_obj_set_style_text_color(r_so[i], !strcmp(d.mau, "loi") && !d.tag[0] ? E_DO : E_SO, 0);
+    // Không có nhãn trạng thái thì màu nằm ở con số: đỏ = âm/lỗi, xanh = hàng/tiền vào (Kho).
+    lv_obj_set_style_text_color(r_so[i], d.tag[0] ? E_SO : !strcmp(d.mau, "loi") ? E_DO
+                                       : !strcmp(d.mau, "ok") ? E_XANH : E_SO, 0);
     lv_label_set_text(r_tag[i], d.tag);
     lv_obj_set_style_text_color(r_tag[i], mau(d.mau), 0);
     // Không có phụ đề thì dòng chính xuống giữa hàng.
-    lv_obj_set_y(r_chinh[i], d.phu[0] ? 4 : 11);
+    lv_obj_set_y(r_chinh[i], d.muc ? 20 : d.phu[0] ? 4 : 11);
     lv_obj_set_y(r_so[i], d.tag[0] ? 5 : 12);
   }
   if (k.n_dong) lv_obj_add_flag(l_trong, LV_OBJ_FLAG_HIDDEN);
