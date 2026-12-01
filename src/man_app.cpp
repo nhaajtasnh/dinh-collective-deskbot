@@ -279,11 +279,17 @@ static void ve_trong(const char *chu) {
 
 void ma_tao() {
   kq = (KetQuaApp *)heap_caps_calloc(1, sizeof(KetQuaApp), MALLOC_CAP_SPIRAM);
+}
+
+// Dựng màn lần đầu mở app (không dựng sẵn lúc khởi động): bo chưa ai mở app thì không tốn gì.
+static void tao_neu_chua() {
+  if (man_ds) return;
   tao_ds();
   tao_khoa();
 }
 
 void ma_mo(const char *ten, const char *td, bool pin_) {
+  tao_neu_chua();
   snprintf(ten_app, sizeof ten_app, "%s", ten);
   snprintf(tieu_de, sizeof tieu_de, "%s", td);
   can_pin = pin_;
@@ -318,7 +324,7 @@ void ma_dong() {
   n_pin = 0;
   memset(pin, 0, sizeof pin);
   if (kq) memset(kq, 0, sizeof(KetQuaApp));     // số dư quỹ không nằm lại trong RAM
-  ve_trong("");
+  if (man_ds) ve_trong("");
   gd_ve_man_chinh();
 }
 

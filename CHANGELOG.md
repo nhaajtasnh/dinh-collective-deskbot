@@ -21,8 +21,12 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 ### Ghi chú kỹ thuật (đừng đổi)
 - Đường dẫn `/man-hinh/tien-ve` + header `X-Man-Hinh-Token` (sidebot) và ngăn NVS `manhinh` giữ tên cũ có chủ ý: đổi thì bo mất kết nối / quên cài đặt.
 - Bấm "Huỷ, giữ Wi-Fi cũ" ở màn cài Wi-Fi = khởi động lại có chủ ý (tắt Wi-Fi riêng deskbot-XXXX).
-- Task mạng chạy CPU1 (watchdog chỉ canh IDLE0); bộ đệm LVGL nằm PSRAM (Mbed TLS cần RAM trong).
+- Task mạng chạy CPU1 (watchdog chỉ canh IDLE0); bộ đệm VÀ mọi cấp phát của LVGL nằm PSRAM (`src/lv_bo_nho.c`, từ 2.1.1) — Mbed TLS cần RAM trong; thêm màn LVGL bằng malloc thường từng làm bo mất kết nối (2.1.0).
 - App Quỹ/Đơn hàng/Hoá đơn hỏi `/man-hinh/app/<ten>` bằng CHÍNH task + kết nối TLS của tiền về (không mở phiên TLS thứ hai); dữ liệu app là mảng char trong PSRAM, JsonDocument cấp phát PSRAM. Mã PIN Quỹ chỉ kiểm ở sidebot (repo công khai), bo không lưu mã: rời app hoặc 2 phút không chạm là quên.
+
+## [2.1.1] — 01/12/2026
+
+- **sửa 2.1.0 đứng ở màn Wi-Fi** ("GET /man-hinh/tien-ve -3" dù sóng -69 dBm, server vẫn sống; log Render: lượt hỏi cuối 08:51). Hai màn app thêm ~130 đối tượng LVGL, malloc thường đặt chúng vào RAM trong → Mbed TLS hết chỗ bắt tay. Giờ mọi cấp phát của LVGL vào PSRAM (`src/lv_bo_nho.c`, `LV_STDLIB_CUSTOM`), màn app chỉ dựng lúc mở lần đầu. Dòng `[fail] server` ở màn Wi-Fi in kèm RAM trong còn trống.
 
 ## [2.1.0] — 01/12/2026
 
