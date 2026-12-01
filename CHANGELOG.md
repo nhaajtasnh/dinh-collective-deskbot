@@ -3,12 +3,6 @@
 Nguồn sự thật cho việc đang làm và lịch sử, giống sidebot/matebot. Mỗi phiên làm việc: đọc `[Unreleased]`
 trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z] — ngày`. Không sửa lại mục cũ.
 
-
-## [2.4.0] — 01/12/2026
-
-- **App Đèn nhiều đèn, chia phòng kiểu Apple Home** (Studio có 6 đèn Yeelight, 4 phòng): mỗi phòng một mục có nút "Tắt hết / Bật hết", mỗi đèn một ô (sáng = ô trắng bóng vàng + %, tắt = ô sẫm, mất kết nối = xám nhạt). Chạm ô = bật/tắt, giữ lâu = màn chỉnh một đèn (màn của 2.2.0, thêm "Nháy để tìm đèn này"). Dò SSDP không chặn, gom mọi đèn trả lời (tối đa 12); mỗi đèn một kết nối TCP riêng, đèn mất điện thử lại sau 8 giây; IP đổi thì tự nối IP mới.
-- **Trang deskbot.local/den** (mã 4 số như Chụp màn): danh sách phòng (mỗi dòng một phòng, theo thứ tự hiện) + tên và phòng từng đèn + nút Nháy (đèn tắt thì bật nháy rồi tắt lại). Mở trang là task đèn chạy 3 phút dù app Đèn đang đóng.
-- Ảnh xem trước: project files `man-hinh-tien-ve/deskbot-2.4.0-den-theo-phong.png`, repo `xem-truoc/den-phong*.png`, `xem-truoc/den-chinh-mot-den.png`.
 ## [Unreleased]
 
 ### Việc cần làm
@@ -20,7 +14,8 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 - **Bộ icon thời tiết đúng Widgy**: cần ảnh chụp màn Widgy gốc nếu muốn khớp từng icon.
 
 ### Chờ kiểm trên máy thật
-- 2.4.0: màn Đèn hiện đủ 6 đèn; đặt tên + xếp 4 phòng ở deskbot.local/den (nút Nháy đúng đèn); chạm ô bật/tắt, giữ lâu mở màn chỉnh, "Tắt hết/Bật hết" từng phòng.
+- 2.5.0: màn Đèn hiện đủ 6 đèn; đặt tên + xếp 4 phòng ở deskbot.local/den (nút Nháy đúng đèn); chạm ô bật/tắt, giữ lâu mở màn chỉnh, "Tắt hết/Bật hết" từng phòng.
+- 2.4.0: chạm một dòng trên thẻ tiền về → nhập mã (như Quỹ) → màn chi tiết khớp dòng sổ Notion; chạm khoản khác trong 2 phút không phải nhập lại mã; khoản vừa về hiện "Chưa ghi sổ" rồi tự đổi khi bot ghi xong. Dòng bị chạm nhầm khi cuộn/bấm app không?
 - 2.3.0: khoản chi thật (chuyển khoản đi từ MB/TCB) hiện "−…đ" đỏ gạch trên thẻ, kêu tiếng "tòng" đi xuống (khác ting) — nghe có dễ phân biệt / có khó chịu không; dòng "đã chi …" dưới tổng; chuyển quỹ nội bộ đi ra vẫn xám, không kêu. Cần sidebot có `?ra=1` (deploy trước).
 - 2.2.0 (đèn: người dùng xác nhận bo tìm được đèn 01/12). Cài đặt › Wi-Fi: thêm mạng qua "Thêm Wi-Fi khác…", chuyển mạng bằng một chạm; tắt mạng chính thì lúc mở máy tự vào mạng dự phòng.
 - 2.0.4: nền xám nhạt + tổng đếm lên khi có tiền về đã đủ nổi chưa; icon HomeKit trên màn thật.
@@ -29,11 +24,24 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 
 ### Ghi chú kỹ thuật (đừng đổi)
 - Đèn Yeelight chỉ điều khiển được khi deskbot và đèn CÙNG mạng LAN (SSDP multicast + TCP 55443); khác Wi-Fi thì phải chuyển deskbot (Cài đặt › Wi-Fi). Đèn giới hạn ~60 lệnh/phút: thanh sáng gửi ≤ 2,5 lệnh/giây.
-- NVS `manhinh`: `ssid`/`pass` vẫn là mạng đang dùng; danh sách Wi-Fi ở `w0..w3`/`k0..k3`; đèn ở `den_ds` (id, ip, phòng, có màu, có ct, tên; tách bằng tab) + `den_phong` (mỗi dòng một phòng) từ 2.4.0; khoá `den_ip`/`den_mau`/`den_ct` của 2.2.0 bỏ. Tên phòng/đèn trong Apple Home nằm ở iCloud, bo không đọc được — đặt lại ở deskbot.local/den.
+- NVS `manhinh`: `ssid`/`pass` vẫn là mạng đang dùng; danh sách Wi-Fi ở `w0..w3`/`k0..k3`; đèn ở `den_ds` (id, ip, phòng, có màu, có ct, tên; tách bằng tab) + `den_phong` (mỗi dòng một phòng) từ 2.5.0; khoá `den_ip`/`den_mau`/`den_ct` của 2.2.0 bỏ. Tên phòng/đèn trong Apple Home nằm ở iCloud, bo không đọc được — đặt lại ở deskbot.local/den.
 - Đường dẫn `/man-hinh/tien-ve` + header `X-Man-Hinh-Token` (sidebot) và ngăn NVS `manhinh` giữ tên cũ có chủ ý: đổi thì bo mất kết nối / quên cài đặt.
 - Bấm "Huỷ, giữ Wi-Fi cũ" ở màn cài Wi-Fi = khởi động lại có chủ ý (tắt Wi-Fi riêng deskbot-XXXX).
 - Task mạng chạy CPU1 (watchdog chỉ canh IDLE0); bộ đệm VÀ mọi cấp phát của LVGL nằm PSRAM (`src/lv_bo_nho.c`, từ 2.1.1) — Mbed TLS cần RAM trong; thêm màn LVGL bằng malloc thường từng làm bo mất kết nối (2.1.0).
-- App Quỹ/Đơn hàng/Hoá đơn hỏi `/man-hinh/app/<ten>` bằng CHÍNH task + kết nối TLS của tiền về (không mở phiên TLS thứ hai); dữ liệu app là mảng char trong PSRAM, JsonDocument cấp phát PSRAM. Mã PIN Quỹ chỉ kiểm ở sidebot (repo công khai), bo không lưu mã: rời app hoặc 2 phút không chạm là quên.
+- App Quỹ/Đơn hàng/Hoá đơn hỏi `/man-hinh/app/<ten>` bằng CHÍNH task + kết nối TLS của tiền về (không mở phiên TLS thứ hai); dữ liệu app là mảng char trong PSRAM, JsonDocument cấp phát PSRAM. Mã PIN Quỹ chỉ kiểm ở sidebot (repo công khai), bo không lưu mã vào flash: chỉ giữ trong RAM 2 phút kể từ lần dùng cuối (2.4.0).
+
+## [2.5.0] — 01/12/2026
+
+- **App Đèn nhiều đèn, chia phòng kiểu Apple Home** (Studio có 6 đèn Yeelight, 4 phòng): mỗi phòng một mục có nút "Tắt hết / Bật hết", mỗi đèn một ô (sáng = ô trắng bóng vàng + %, tắt = ô sẫm, mất kết nối = xám nhạt). Chạm ô = bật/tắt, giữ lâu = màn chỉnh một đèn (màn của 2.2.0, thêm "Nháy để tìm đèn này"). Dò SSDP không chặn, gom mọi đèn trả lời (tối đa 12); mỗi đèn một kết nối TCP riêng, đèn mất điện thử lại sau 8 giây; IP đổi thì tự nối IP mới.
+- **Trang deskbot.local/den** (mã 4 số như Chụp màn): danh sách phòng (mỗi dòng một phòng, theo thứ tự hiện) + tên và phòng từng đèn + nút Nháy (đèn tắt thì bật nháy rồi tắt lại). Mở trang là task đèn chạy 3 phút dù app Đèn đang đóng.
+- Ảnh xem trước: project files `man-hinh-tien-ve/deskbot-2.5.0-den-theo-phong.png`, repo `xem-truoc/den-phong*.png`, `xem-truoc/den-chinh-mot-den.png`.
+
+## [2.4.0] — 01/12/2026
+
+- **Chạm một khoản trên thẻ "Tiền về hôm nay" để xem chi tiết từ Notion** (Nhật Ánh 01/12). Mỗi dòng có vùng chạm (nhấn thì xám nhạt) → màn khoá mã 4 số (cùng mã Quỹ) → màn chi tiết dùng lại màn danh sách app: tiêu đề "Khoản chi" / "Tiền về", 3 ô Số tiền · Quỹ · Lúc, rồi dòng sổ, Mục, Nhân sự, Đối tác/NCC, Dự án, Đơn hàng, Giấy tờ, hoá đơn đầu vào (Có / Chưa có), ghi chú, người nhận/gửi, nội dung CK gốc. Sidebot `GET /man-hinh/app/gd-<id Casso>`; JSON tiền về có thêm `id` mỗi khoản.
+- **Mã đúng nhớ 2 phút** kể từ lần dùng cuối (cả Quỹ): xem vài khoản liền không phải nhập lại. Sai mã hoặc quá 2 phút thì quên; vẫn chỉ kiểm ở sidebot, bo không lưu vào bộ nhớ flash.
+- Tên app trong lượt hỏi dài tới 39 ký tự (trước 11) để chứa `gd-<id>`.
+- Ảnh xem trước: project files `man-hinh-tien-ve/deskbot-2.4.0-chi-tiet-khoan.png`, repo `xem-truoc/khoa-chi-tiet.png`, `xem-truoc/chi-tiet-khoan-chi.png`.
 
 ## [2.3.0] — 01/12/2026
 
