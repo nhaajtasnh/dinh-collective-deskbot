@@ -19,8 +19,6 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 - 2.3.0: khoản chi thật (chuyển khoản đi từ MB/TCB) hiện "−…đ" đỏ gạch trên thẻ, kêu tiếng "tòng" đi xuống (khác ting) — nghe có dễ phân biệt / có khó chịu không; dòng "đã chi …" dưới tổng; chuyển quỹ nội bộ đi ra vẫn xám, không kêu. Cần sidebot có `?ra=1` (deploy trước).
 - 2.2.0 (đèn: người dùng xác nhận bo tìm được đèn 01/12). Cài đặt › Wi-Fi: thêm mạng qua "Thêm Wi-Fi khác…", chuyển mạng bằng một chạm; tắt mạng chính thì lúc mở máy tự vào mạng dự phòng.
 - 2.0.4: nền xám nhạt + tổng đếm lên khi có tiền về đã đủ nổi chưa; icon HomeKit trên màn thật.
-- 2.1.0: app Đơn hàng / Hoá đơn khớp Notion; cuộn danh sách bằng tay có mượt không. (Quỹ: đã đặt `MAN_HINH_PIN`, số dư khớp DC_Funds — người dùng xác nhận 01/12.)
-- 2.1.2: đơn/hoá đơn mới hiện trong app sau ~20–30 giây; bo tự lên 2.1.2 qua OTA (lần đầu từ 2.1.1); app Kho khớp tồn trên Notion; Quỹ cuộn xuống thấy giao dịch, RAM trong vẫn đủ (30 dòng × 6 đối tượng LVGL, nằm PSRAM).
 
 ### Ghi chú kỹ thuật (đừng đổi)
 - Đèn Yeelight chỉ điều khiển được khi deskbot và đèn CÙNG mạng LAN (SSDP multicast + TCP 55443); khác Wi-Fi thì phải chuyển deskbot (Cài đặt › Wi-Fi). Đèn giới hạn ~60 lệnh/phút: thanh sáng gửi ≤ 2,5 lệnh/giây.
@@ -56,6 +54,8 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 - Ảnh xem trước: project files `man-hinh-tien-ve/deskbot-2.2.0-den-wifi.png`, repo `xem-truoc/wifi-da-luu.png`.
 
 ## [2.1.2] — 01/12/2026
+
+- Người dùng xác nhận trên bo thật 01/12: OTA từ 2.1.1 lên được; Quỹ (số dư + giao dịch), Đơn hàng, Hoá đơn, Kho chạy đúng.
 
 - **App cập nhật nhanh hơn**: app đang mở hỏi lại mỗi 10 giây (trước 30 giây); sidebot giữ số đơn 10 s / hoá đơn 15 s / quỹ 60 s (sidebot #312). Đơn hoặc hoá đơn mới hiện sau khoảng 20–30 giây.
 - **App Kho** (ô cuối lưới app, icon ESSENSE "Stock"): tồn HN / SG, hàng vào / ra 7 ngày, danh sách phiếu kho mới ghi nhất (sidebot `kho`).
