@@ -125,6 +125,7 @@ static void hoi_app(const char *ten, const char *pin, KetQuaApp &kq) {
   if (code != 200) return;
   kq.dang_tinh = doc["dang_tinh"] | false;
   chep(kq.tieu_de, sizeof kq.tieu_de, doc["tieu_de"] | "");
+  chep(kq.kieu, sizeof kq.kieu, doc["kieu"] | "");
   chep(kq.cap_nhat, sizeof kq.cap_nhat, doc["cap_nhat"] | "");
   chep(kq.trong, sizeof kq.trong, doc["trong"] | "");
   chep(kq.loi, sizeof kq.loi, doc["loi"] | "");
@@ -144,6 +145,10 @@ static void hoi_app(const char *ten, const char *pin, KetQuaApp &kq) {
     chep(x.tag, sizeof x.tag, d["tag"] | "");
     chep(x.mau, sizeof x.mau, d["mau"] | "");
     x.muc = d["muc"] | false;
+    x.phai = strcmp(d["cot"] | "", "phai") == 0;
+    x.dai = d["dai"] | false;
+    x.day = d["day"] | false;
+    x.dam = d["dam"] | false;
   }
 }
 

@@ -10,7 +10,13 @@
 #define APP_DONG 30   // Quỹ: số dư từng quỹ + giao dịch gần đây (2.1.2)
 
 struct AppO { char nhan[32], gia_tri[32], mau[6]; };
-struct AppDong { char chinh[96], phu[128], so[28], tag[40], mau[6]; bool muc; };   // muc = dòng tiêu đề mục
+struct AppDong {
+  char chinh[96], phu[128], so[28], tag[40], mau[6];
+  bool muc;                 // dòng tiêu đề mục
+  // Màn chi tiết khoản (kieu "chi_tiet", 2.7.0): phai = cột phải 1/3; dai = xuống dòng (nội dung CK);
+  // day = ghim đáy cột trái (dòng sổ); dam = chữ đậm lớn (người nhận/gửi). `phu` là nhãn, `chinh` là giá trị.
+  bool phai, dai, day, dam;
+};
 
 struct KetQuaApp {
   char ten[40];        // "quy"… hoặc "gd-<id Casso>" (chi tiết một khoản, 2.4.0)
@@ -18,6 +24,7 @@ struct KetQuaApp {
   int con, khoa_giay;  // 403: còn sai được mấy lần; 429: còn khoá mấy giây
   bool dang_tinh;      // server chưa có số, hỏi lại sau vài giây
   char tieu_de[32], cap_nhat[8], trong[64], loi[96];
+  char kieu[12];       // "" = danh sách; "chi_tiet" = màn chi tiết một khoản (2.7.0)
   int n_o, n_dong;
   AppO o[APP_O];
   AppDong dong[APP_DONG];

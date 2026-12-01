@@ -14,6 +14,7 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 - **Bộ icon thời tiết đúng Widgy**: cần ảnh chụp màn Widgy gốc nếu muốn khớp từng icon.
 
 ### Chờ kiểm trên máy thật
+- 2.7.0: màn chi tiết khoản kiểu mới (một nền, 2/3 | 1/3) đọc dễ chưa, nội dung CK dài có đủ 3 dòng; thẻ tiền về xếp đúng theo giờ giao dịch kể cả sau khi sidebot deploy lại; tiêu đề "Tiền về hôm nay" cách số tổng vừa chưa.
 - 2.6.0: chấm "Hệ thống ổn" góc trái thanh trên (cần sidebot #320 deploy trước; sidebot cũ thì chấm ẩn); chạm chấm mở app Hệ thống, 4 ô + PR khớp GitHub. Cần env `GITHUB_TOKEN` trên sidebot cho phần PR/CI/deploy web.
 - 2.5.0: màn Đèn hiện đủ 6 đèn; đặt tên + xếp 4 phòng ở deskbot.local/den (nút Nháy đúng đèn); chạm ô bật/tắt, giữ lâu mở màn chỉnh, "Tắt hết/Bật hết" từng phòng.
 - 2.4.0: chạm một dòng trên thẻ tiền về → nhập mã (như Quỹ) → màn chi tiết khớp dòng sổ Notion; chạm khoản khác trong 2 phút không phải nhập lại mã; khoản vừa về hiện "Chưa ghi sổ" rồi tự đổi khi bot ghi xong. Dòng bị chạm nhầm khi cuộn/bấm app không?
@@ -28,6 +29,13 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 - Bấm "Huỷ, giữ Wi-Fi cũ" ở màn cài Wi-Fi = khởi động lại có chủ ý (tắt Wi-Fi riêng deskbot-XXXX).
 - Task mạng chạy CPU1 (watchdog chỉ canh IDLE0); bộ đệm VÀ mọi cấp phát của LVGL nằm PSRAM (`src/lv_bo_nho.c`, từ 2.1.1) — Mbed TLS cần RAM trong; thêm màn LVGL bằng malloc thường từng làm bo mất kết nối (2.1.0).
 - App Quỹ/Đơn hàng/Hoá đơn hỏi `/man-hinh/app/<ten>` bằng CHÍNH task + kết nối TLS của tiền về (không mở phiên TLS thứ hai); dữ liệu app là mảng char trong PSRAM, JsonDocument cấp phát PSRAM. Mã PIN Quỹ chỉ kiểm ở sidebot (repo công khai), bo không lưu mã vào flash: chỉ giữ trong RAM 2 phút kể từ lần dùng cuối (2.4.0).
+
+## [2.7.0] — 02/12/2026
+
+- **Màn chi tiết khoản kiểu mới** (Nhật Ánh chọn phương án A một nền, 02/12; các phương án ở project files `man-hinh-tien-ve/de-xuat-chi-tiet/`). Một thẻ trắng, vạch dọc chia: cột trái 2/3 = số tiền lớn (đỏ gạch chi / xanh về, có "+"), giờ · ngày giao dịch, người nhận/gửi (đậm), nội dung chuyển khoản đầy đủ (tới 3 dòng), dòng sổ Notion ghim đáy ("Chưa ghi sổ" màu cam); cột phải 1/3 = **Quỹ** trước, rồi Mục, Nhân sự, Đối tác, Dự án, Đơn hàng, Giấy tờ, **Hoá đơn chỉ khi đã gắn**, dòng phụ (phí), ghi chú — mục trống thì ẩn. Sidebot gửi `kieu: "chi_tiet"` + cờ `cot/dai/day/dam` mỗi dòng (`src/man_app.cpp` → `ve_ct`); bản cũ vẫn vẽ được dạng danh sách.
+- **Thẻ "Tiền về hôm nay"**: số tổng cách tiêu đề thêm 6 px (tiêu đề y 16, tổng 40, dòng lượt 76, danh sách từ 102, bước 27 px).
+- **Thứ tự thẻ** (sidebot cùng ngày): xếp theo GIỜ GIAO DỊCH của ngân hàng, mới nhất trên đầu; khoản nạp lại sau khi sidebot deploy giữ giờ ghi sổ thay vì dồn xuống cuối không giờ.
+- Ảnh xem trước: project files `man-hinh-tien-ve/deskbot-2.7.0-chi-tiet-khoan.png`, repo `xem-truoc/chi-tiet-khoan-chi.png`, `xem-truoc/chi-tiet-tien-ve.png`.
 
 ## [2.6.0] — 01/12/2026
 
