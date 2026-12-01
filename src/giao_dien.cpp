@@ -262,7 +262,15 @@ static void o_app(int i, const lv_image_dsc_t *icon, const char *ten, lv_event_c
   lv_label_set_text(l, ten);
 }
 
-static lv_obj_t *the_ten[SO_DONG], *the_so[SO_DONG], *the_ke[SO_DONG];
+static lv_obj_t *the_ten[SO_DONG], *the_so[SO_DONG], *the_ke[SO_DONG], *the_cham[SO_DONG];
+static String the_id[SO_DONG];       // id Casso từng dòng: chạm → chi tiết (2.4.0)
+static bool the_ra[SO_DONG];
+static void mo_gd(lv_event_t *e) {
+  int i = (int)(intptr_t)lv_event_get_user_data(e);
+  if (i < 0 || i >= SO_DONG || !the_id[i].length()) return;
+  String ten = "gd-" + the_id[i];
+  ma_mo(ten.c_str(), the_ra[i] ? "Khoản chi" : "Tiền về", true);
+}
 
 // Một hàng Cài đặt kiểu iOS: icon 30 + tên + giá trị xám "›" (hoặc thanh trượt).
 static const int HH = 40;   // cao một hàng Cài đặt (6 hàng vừa màn 320)
@@ -338,6 +346,13 @@ void gd_tao() {
     the_ten[i] = nhan(the_tien, &font_vn_14, E_MUC, 16, y, 84);
     the_so[i] = nhan(the_tien, &font_vn_12b, E_XANH, 100, y + 1, 92);
     lv_obj_set_style_text_align(the_so[i], LV_TEXT_ALIGN_RIGHT, 0);
+    // Vùng chạm trong suốt phủ cả dòng; nhấn thì xám nhạt như nút.
+    the_cham[i] = khoi(the_tien, 8, y - 6, 192, 26, E_KE, 8);
+    lv_obj_set_style_bg_opa(the_cham[i], LV_OPA_TRANSP, 0);
+    lv_obj_set_style_bg_opa(the_cham[i], LV_OPA_COVER, LV_STATE_PRESSED);
+    lv_obj_add_flag(the_cham[i], LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_move_to_index(the_cham[i], 1);              // nằm dưới chữ, trên nền thẻ
+    lv_obj_add_event_cb(the_cham[i], mo_gd, LV_EVENT_CLICKED, (void *)(intptr_t)i);
   }
 
   o_app(0, &app_den_52, "Đèn", mo_den);
@@ -570,6 +585,8 @@ void gd_cap_nhat(const TrangThai &tt, int moi_idx) {
   for (int i = 0; i < SO_DONG; i++) {
     bool co = i < tt.n;
     if (i == 0 || co) lv_obj_remove_flag(the_ke[i], LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(the_ke[i], LV_OBJ_FLAG_HIDDEN);
+    the_id[i] = co ? tt.gd[i].id : String("");
+    the_ra[i] = co && tt.gd[i].so_tien < 0;
     if (!co) {
       lv_obj_set_width(the_ten[i], i == 0 ? 176 : 84);
       lv_label_set_text(the_ten[i], i == 0 ? "Chưa có khoản nào" : "");

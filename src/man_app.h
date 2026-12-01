@@ -7,6 +7,8 @@
 void ma_tao();
 // ten = đường dẫn app bên sidebot ("quy", "don-hang", "hoa-don"); can_pin = mở màn khoá trước.
 void ma_mo(const char *ten, const char *tieu_de, bool can_pin);
+// Mã đúng được nhớ 2 phút kể từ lần dùng cuối (2.4.0): mở Quỹ rồi chạm xem vài khoản không phải
+// nhập lại. Sai mã / hết 2 phút thì quên.
 bool ma_dang_mo();
 void ma_dong();          // về màn chính, quên mã
 void ma_chay();          // gọi trong loop: hỏi lại định kỳ, nhận kết quả, tự đóng khi để lâu

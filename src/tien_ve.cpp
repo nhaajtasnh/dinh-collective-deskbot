@@ -66,6 +66,7 @@ static int hoi(TrangThai &tt) {
     if (tt.n >= 12) break;
     GiaoDich &d = tt.gd[tt.n++];
     d.seq = g["seq"] | 0;
+    d.id = g["id"] | "";
     d.so_tien = g["so_tien"] | (int64_t)0;
     d.noi_dung = g["noi_dung"] | "";
     d.nguoi_gui = g["nguoi_gui"] | "";
@@ -85,7 +86,7 @@ struct PsAlloc : ArduinoJson::Allocator {
 };
 static PsAlloc ps_alloc;
 
-static char app_ten[12], app_pin[8];
+static char app_ten[40], app_pin[8];   // "gd-<id Casso>" (2.4.0) dài hơn tên app
 static bool app_cho = false, app_co_kq = false;
 static KetQuaApp *kq_task, *kq_xong;      // PSRAM
 static TaskHandle_t task_h;
@@ -168,7 +169,7 @@ static void task(void *) {
     // Lượt hỏi app (người vừa bấm) đi trước, rồi mới tới lượt hỏi tiền về định kỳ.
     xSemaphoreTake(khoa, portMAX_DELAY);
     bool co_app = app_cho;
-    char ten[12], pin[8];
+    char ten[40], pin[8];
     if (co_app) { memcpy(ten, app_ten, sizeof ten); memcpy(pin, app_pin, sizeof pin); app_cho = false; }
     xSemaphoreGive(khoa);
     if (co_app && kq_task) {
