@@ -26,6 +26,7 @@
 #include "esp_system.h"
 #include "esp_core_dump.h"
 #include "esp_heap_caps.h"
+#include "esp_task_wdt.h"
 
 // Bắt tay TLS (kiểm chứng chỉ bằng bộ CA đầy đủ) + HTTPUpdate chạy trong loop(): 8 KB mặc định
 // là sát nút. 1.8 có lần bấm "Cập nhật" xong bo tự khởi động lại; nghi tràn stack.
@@ -50,10 +51,17 @@ static String tom_tat_crash() {
 }
 
 // Lý do lần khởi động này — hiện ở dòng "Cập nhật" để biết bo vừa crash hay chỉ mất điện.
+// Bo tự khởi động lại vì task tiền về đứng quá lâu (2.7.1): ghi vào RAM giữ qua ESP.restart().
+static RTC_NOINIT_ATTR uint32_t tu_kd_ma;
+static const uint32_t TU_KD_TIEN_VE = 0x7E5E7E01;
+
 static const char *ly_do_khoi_dong() {
   switch (esp_reset_reason()) {
     case ESP_RST_PANIC: return "vừa crash (panic)";
-    case ESP_RST_INT_WDT: case ESP_RST_TASK_WDT: case ESP_RST_WDT: return "vừa treo (watchdog)";
+    case ESP_RST_INT_WDT: return "vừa treo (watchdog ngắt)";
+    case ESP_RST_TASK_WDT: return "vừa treo (watchdog task)";
+    case ESP_RST_WDT: return "vừa treo (watchdog)";
+    case ESP_RST_SW: return tu_kd_ma == TU_KD_TIEN_VE ? "tự khởi động lại: mạng tiền về đứng > 2 phút" : nullptr;
     case ESP_RST_BROWNOUT: return "vừa sụt nguồn";
     default: return nullptr;
   }
@@ -406,9 +414,19 @@ void setup() {
     ghi_chu_kd = String("lần trước bo ") + ld;
     String cd = tom_tat_crash();
     Serial.println("[khoi-dong] " + ghi_chu_kd + (cd.length() ? " · " + cd : ""));
-    int k = cd.indexOf(" bt");                 // bảng Thông tin chỉ ghi task + pc cho gọn
-    if (k > 0) ghi_chu_kd += " · " + cd.substring(0, k);
+    // Ghi cả backtrace (2.7.1): chỉ task + pc thì không biết hàm nào gọi tới (2.6.0 treo ở
+    // pc 400559dd = ROM _xtos_set_intlevel, cần bt mới lần ra).
+    if (esp_reset_reason() != ESP_RST_SW && cd.length()) ghi_chu_kd += " · " + cd;
   }
+  tu_kd_ma = 0;
+
+  // Arduino-ESP32 3.x/4.x (ESP-IDF 5/6) cho watchdog canh IDLE của CẢ HAI lõi, không chỉ CPU0
+  // như các ghi chú cũ tưởng. Task mạng ở CPU1 (tien_ve, thời tiết, đèn) đọc HTTPS qua
+  // Stream::timedRead() — vòng lặp bận KHÔNG nhường CPU tới hết timeout (8–15 s) khi một gói
+  // đến dở (Wi-Fi yếu) → IDLE1 đói > 5 s → watchdog khởi động lại bo (2.6.0, 02/12: task
+  // tien_ve). Bỏ IDLE1 khỏi watchdog; đứng thật thì loop() tự khởi động lại (xem tien_ve_nhip).
+  bool bo_idle1 = disableCore1WDT();
+  Serial.printf("[khoi-dong] watchdog IDLE1: %s\n", bo_idle1 ? "đã bỏ" : "không canh sẵn");
   cai_dat_doc();
   Wire.begin(I2C_SDA, I2C_SCL, 100000);   // 100 kHz như driver cảm ứng Sitronix
 
@@ -528,6 +546,16 @@ void loop() {
         }
       }
     }
+  }
+
+  // Thay watchdog IDLE1: task tiền về không đi hết một vòng trong 2 phút (mọi timeout của nó
+  // ≤ 15 s mỗi lượt) là đứng thật → khởi động lại, lần sau bảng Hệ thống ghi lý do.
+  uint32_t nhip = tien_ve_nhip();
+  if (nhip && millis() - nhip > 120000UL) {
+    Serial.println("[treo] task tien_ve đứng > 2 phút, khởi động lại");
+    tu_kd_ma = TU_KD_TIEN_VE;
+    delay(100);
+    ESP.restart();
   }
 
   man_wifi_chay();

@@ -16,6 +16,8 @@ void tls_mo() { xSemaphoreGive(khoa_tls); }
 static TrangThai moi;
 static bool co_moi = false;
 static int loi = 0, loi_lien_tiep = 0;
+static volatile uint32_t nhip = 0;
+uint32_t tien_ve_nhip() { return nhip; }
 
 // Một kết nối HTTPS giữ lại giữa các lần hỏi (keep-alive). Trước 1.9.3 mỗi 4 giây mở
 // kết nối + bắt tay TLS mới; có lần bắt tay/đọc chiếm CPU0 > 5 giây → watchdog khởi động lại
@@ -173,6 +175,7 @@ bool app_lay(KetQuaApp *out) {
 static void task(void *) {
   uint32_t lan_hoi = 0, cho = 0;
   for (;;) {
+    nhip = millis();
     // Lượt hỏi app (người vừa bấm) đi trước, rồi mới tới lượt hỏi tiền về định kỳ.
     xSemaphoreTake(khoa, portMAX_DELAY);
     bool co_app = app_cho;
