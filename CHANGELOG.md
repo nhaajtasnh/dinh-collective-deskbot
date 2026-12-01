@@ -6,6 +6,7 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 ## [Unreleased]
 
 ### Việc cần làm
+- **Scene đèn** (như Good Night / Time's Up bên Apple Home): bo không đọc được scene của Apple Home → nếu cần thì làm scene riêng trên bo (đặt ở trang /den).
 - **Lịch** (app Lịch): Notion Calendar — meeting/task/project. Bo không giữ token Notion → sidebot đọc rồi trả JSON rút gọn.
 - **Màn chờ tự thiết kế kiểu Widgy**: layout JSON (lớp + nguồn dữ liệu) do sidebot phục vụ, bo vẽ bằng LVGL; bước 1 đọc JSON viết tay, bước 2 (2.1) trình sửa trên web xem trước 480×320.
 - **Cảm biến nhiệt độ/độ ẩm + máy hút ẩm** (ý tưởng 01/12, chưa chốt mua): SHT40 qua cổng I2C (cáp 4 chân kèm hộp), hiện ở màn chờ, nhắc khi >70%; máy hút ẩm Studio không có Wi-Fi → ổ cắm thông minh Wi-Fi (chỉ được nếu máy tự chạy lại khi có điện — cần thử rút/cắm) hoặc mắt hồng ngoại.
@@ -13,20 +14,27 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 - **Bộ icon thời tiết đúng Widgy**: cần ảnh chụp màn Widgy gốc nếu muốn khớp từng icon.
 
 ### Chờ kiểm trên máy thật
+- 2.5.0: màn Đèn hiện đủ 6 đèn; đặt tên + xếp 4 phòng ở deskbot.local/den (nút Nháy đúng đèn); chạm ô bật/tắt, giữ lâu mở màn chỉnh, "Tắt hết/Bật hết" từng phòng.
 - 2.4.0: chạm một dòng trên thẻ tiền về → nhập mã (như Quỹ) → màn chi tiết khớp dòng sổ Notion; chạm khoản khác trong 2 phút không phải nhập lại mã; khoản vừa về hiện "Chưa ghi sổ" rồi tự đổi khi bot ghi xong. Dòng bị chạm nhầm khi cuộn/bấm app không?
 - 2.3.0: khoản chi thật (chuyển khoản đi từ MB/TCB) hiện "−…đ" đỏ gạch trên thẻ, kêu tiếng "tòng" đi xuống (khác ting) — nghe có dễ phân biệt / có khó chịu không; dòng "đã chi …" dưới tổng; chuyển quỹ nội bộ đi ra vẫn xám, không kêu. Cần sidebot có `?ra=1` (deploy trước).
-- 2.2.0: app Đèn tìm thấy đèn Yeelight (đèn đổi màu, LAN Control đã bật) sau khi deskbot vào CÙNG Wi-Fi với đèn; bật/tắt, kéo độ sáng, chọn trắng/màu đúng; đổi đèn bằng điện thoại thì màn đổi theo. Cài đặt › Wi-Fi: thêm mạng qua "Thêm Wi-Fi khác…", chuyển mạng bằng một chạm; tắt mạng chính thì lúc mở máy tự vào mạng dự phòng.
+- 2.2.0 (đèn: người dùng xác nhận bo tìm được đèn 01/12). Cài đặt › Wi-Fi: thêm mạng qua "Thêm Wi-Fi khác…", chuyển mạng bằng một chạm; tắt mạng chính thì lúc mở máy tự vào mạng dự phòng.
 - 2.0.4: nền xám nhạt + tổng đếm lên khi có tiền về đã đủ nổi chưa; icon HomeKit trên màn thật.
 - 2.1.0: app Đơn hàng / Hoá đơn khớp Notion; cuộn danh sách bằng tay có mượt không. (Quỹ: đã đặt `MAN_HINH_PIN`, số dư khớp DC_Funds — người dùng xác nhận 01/12.)
 - 2.1.2: đơn/hoá đơn mới hiện trong app sau ~20–30 giây; bo tự lên 2.1.2 qua OTA (lần đầu từ 2.1.1); app Kho khớp tồn trên Notion; Quỹ cuộn xuống thấy giao dịch, RAM trong vẫn đủ (30 dòng × 6 đối tượng LVGL, nằm PSRAM).
 
 ### Ghi chú kỹ thuật (đừng đổi)
 - Đèn Yeelight chỉ điều khiển được khi deskbot và đèn CÙNG mạng LAN (SSDP multicast + TCP 55443); khác Wi-Fi thì phải chuyển deskbot (Cài đặt › Wi-Fi). Đèn giới hạn ~60 lệnh/phút: thanh sáng gửi ≤ 2,5 lệnh/giây.
-- NVS `manhinh`: `ssid`/`pass` vẫn là mạng đang dùng; danh sách Wi-Fi ở `w0..w3`/`k0..k3`; đèn ở `den_ip`/`den_mau`/`den_ct`.
+- NVS `manhinh`: `ssid`/`pass` vẫn là mạng đang dùng; danh sách Wi-Fi ở `w0..w3`/`k0..k3`; đèn ở `den_ds` (id, ip, phòng, có màu, có ct, tên; tách bằng tab) + `den_phong` (mỗi dòng một phòng) từ 2.5.0; khoá `den_ip`/`den_mau`/`den_ct` của 2.2.0 bỏ. Tên phòng/đèn trong Apple Home nằm ở iCloud, bo không đọc được — đặt lại ở deskbot.local/den.
 - Đường dẫn `/man-hinh/tien-ve` + header `X-Man-Hinh-Token` (sidebot) và ngăn NVS `manhinh` giữ tên cũ có chủ ý: đổi thì bo mất kết nối / quên cài đặt.
 - Bấm "Huỷ, giữ Wi-Fi cũ" ở màn cài Wi-Fi = khởi động lại có chủ ý (tắt Wi-Fi riêng deskbot-XXXX).
 - Task mạng chạy CPU1 (watchdog chỉ canh IDLE0); bộ đệm VÀ mọi cấp phát của LVGL nằm PSRAM (`src/lv_bo_nho.c`, từ 2.1.1) — Mbed TLS cần RAM trong; thêm màn LVGL bằng malloc thường từng làm bo mất kết nối (2.1.0).
 - App Quỹ/Đơn hàng/Hoá đơn hỏi `/man-hinh/app/<ten>` bằng CHÍNH task + kết nối TLS của tiền về (không mở phiên TLS thứ hai); dữ liệu app là mảng char trong PSRAM, JsonDocument cấp phát PSRAM. Mã PIN Quỹ chỉ kiểm ở sidebot (repo công khai), bo không lưu mã vào flash: chỉ giữ trong RAM 2 phút kể từ lần dùng cuối (2.4.0).
+
+## [2.5.0] — 01/12/2026
+
+- **App Đèn nhiều đèn, chia phòng kiểu Apple Home** (Studio có 6 đèn Yeelight, 4 phòng): mỗi phòng một mục có nút "Tắt hết / Bật hết", mỗi đèn một ô (sáng = ô trắng bóng vàng + %, tắt = ô sẫm, mất kết nối = xám nhạt). Chạm ô = bật/tắt, giữ lâu = màn chỉnh một đèn (màn của 2.2.0, thêm "Nháy để tìm đèn này"). Dò SSDP không chặn, gom mọi đèn trả lời (tối đa 12); mỗi đèn một kết nối TCP riêng, đèn mất điện thử lại sau 8 giây; IP đổi thì tự nối IP mới.
+- **Trang deskbot.local/den** (mã 4 số như Chụp màn): danh sách phòng (mỗi dòng một phòng, theo thứ tự hiện) + tên và phòng từng đèn + nút Nháy (đèn tắt thì bật nháy rồi tắt lại). Mở trang là task đèn chạy 3 phút dù app Đèn đang đóng.
+- Ảnh xem trước: project files `man-hinh-tien-ve/deskbot-2.5.0-den-theo-phong.png`, repo `xem-truoc/den-phong*.png`, `xem-truoc/den-chinh-mot-den.png`.
 
 ## [2.4.0] — 01/12/2026
 
@@ -45,7 +53,7 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 
 - **App Đèn** (ô Đèn trên lưới, trước báo "sắp có"): điều khiển đèn Yeelight qua LAN Control, không token, không cloud (`src/den.cpp`, `src/man_den.cpp`). Bo tự dò đèn bằng SSDP, nhớ IP; dò hỏng (router chặn multicast) thì thử IP lần trước, 2 lần không nối được thì dò lại. Màn: nút nguồn lớn (bật = tô màu ánh đèn + quầng sáng), thanh độ sáng, 4 ánh sáng trắng (Ấm 2700K / Dịu 3500K / Tự nhiên 4500K / Trắng 6000K), 5 màu (chỉ hiện với đèn có màu). Đổi đèn bằng điện thoại thì màn cập nhật theo (đèn tự báo "props"). Task mạng riêng chỉ dựng lần đầu mở app; đóng app là ngắt kết nối; 2 phút không chạm thì về màn chính.
 - **Nhiều Wi-Fi đã lưu** (tối đa 4): Cài đặt › Wi-Fi giờ là danh sách mạng — chạm mạng khác để chuyển (bo khởi động lại), "Xoá" mạng không dùng, "Thêm Wi-Fi khác…" mở trang cài đặt như cũ (mạng mới vào danh sách). Lúc mở máy không vào được mạng chính trong 25 giây thì tự thử lần lượt các mạng đã lưu; vào được mạng nào thì lần sau thử mạng đó trước. Bản cũ chỉ có một mạng: tự đưa vào danh sách.
-- Ảnh xem trước: project files `man-hinh-tien-ve/deskbot-2.2.0-den-wifi.png`, repo `xem-truoc/den-*.png`, `xem-truoc/wifi-da-luu.png`.
+- Ảnh xem trước: project files `man-hinh-tien-ve/deskbot-2.2.0-den-wifi.png`, repo `xem-truoc/wifi-da-luu.png`.
 
 ## [2.1.2] — 01/12/2026
 
