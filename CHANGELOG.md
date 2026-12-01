@@ -9,20 +9,25 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 - **Đèn Yeelight 1S** (app Đèn): bật LAN Control, nối khi ở Studio; điều khiển qua LAN (TCP 55443), không cần token.
 - **Lịch** (app Lịch): Notion Calendar — meeting/task/project. Bo không giữ token Notion → sidebot đọc rồi trả JSON rút gọn.
 - **Màn chờ tự thiết kế kiểu Widgy**: layout JSON (lớp + nguồn dữ liệu) do sidebot phục vụ, bo vẽ bằng LVGL; bước 1 đọc JSON viết tay, bước 2 (2.1) trình sửa trên web xem trước 480×320.
-- **Tự cập nhật thử lại**: lần hỏi bản mới lỗi mạng thì thử lại sau vài phút thay vì chờ 6 giờ.
 - **Cảm biến nhiệt độ/độ ẩm + máy hút ẩm** (ý tưởng 01/12, chưa chốt mua): SHT40 qua cổng I2C (cáp 4 chân kèm hộp), hiện ở màn chờ, nhắc khi >70%; máy hút ẩm Studio không có Wi-Fi → ổ cắm thông minh Wi-Fi (chỉ được nếu máy tự chạy lại khi có điện — cần thử rút/cắm) hoặc mắt hồng ngoại.
 - **Claude Usage trên deskbot** (chờ): Nhật Ánh chỉ dùng gói claude.ai, chưa có API chính thức đọc giới hạn gói; KHÔNG dùng cookie đăng nhập. Làm khi Anthropic có API.
 - **Bộ icon thời tiết đúng Widgy**: cần ảnh chụp màn Widgy gốc nếu muốn khớp từng icon.
 
 ### Chờ kiểm trên máy thật
 - 2.0.4: nền xám nhạt + tổng đếm lên khi có tiền về đã đủ nổi chưa; icon HomeKit trên màn thật.
-- 2.1.0: app Quỹ (cần đặt `MAN_HINH_PIN` 4 số trên Render trước) — số dư từng quỹ khớp cột `Số dư` của DC_Funds; app Đơn hàng / Hoá đơn khớp Notion; cuộn danh sách bằng tay có mượt không.
+- 2.1.0: app Đơn hàng / Hoá đơn khớp Notion; cuộn danh sách bằng tay có mượt không. (Quỹ: đã đặt `MAN_HINH_PIN`, số dư khớp DC_Funds — người dùng xác nhận 01/12.)
+- 2.1.2: đơn/hoá đơn mới hiện trong app sau ~20–30 giây; bo tự lên 2.1.2 qua OTA (lần đầu từ 2.1.1).
 
 ### Ghi chú kỹ thuật (đừng đổi)
 - Đường dẫn `/man-hinh/tien-ve` + header `X-Man-Hinh-Token` (sidebot) và ngăn NVS `manhinh` giữ tên cũ có chủ ý: đổi thì bo mất kết nối / quên cài đặt.
 - Bấm "Huỷ, giữ Wi-Fi cũ" ở màn cài Wi-Fi = khởi động lại có chủ ý (tắt Wi-Fi riêng deskbot-XXXX).
 - Task mạng chạy CPU1 (watchdog chỉ canh IDLE0); bộ đệm VÀ mọi cấp phát của LVGL nằm PSRAM (`src/lv_bo_nho.c`, từ 2.1.1) — Mbed TLS cần RAM trong; thêm màn LVGL bằng malloc thường từng làm bo mất kết nối (2.1.0).
 - App Quỹ/Đơn hàng/Hoá đơn hỏi `/man-hinh/app/<ten>` bằng CHÍNH task + kết nối TLS của tiền về (không mở phiên TLS thứ hai); dữ liệu app là mảng char trong PSRAM, JsonDocument cấp phát PSRAM. Mã PIN Quỹ chỉ kiểm ở sidebot (repo công khai), bo không lưu mã: rời app hoặc 2 phút không chạm là quên.
+
+## [2.1.2] — 01/12/2026
+
+- **App cập nhật nhanh hơn**: app đang mở hỏi lại mỗi 10 giây (trước 30 giây); sidebot giữ số đơn 10 s / hoá đơn 15 s / quỹ 60 s (sidebot #312). Đơn hoặc hoá đơn mới hiện sau khoảng 20–30 giây.
+- **Hỏi bản mới lỗi thì thử lại sau 10 phút** thay vì chờ 6 giờ. 2.1.0 hỏng đúng ở đây: lần hỏi duy nhất lỗi vì thiếu RAM, tắt/mở lại không qua được, phải nạp USB. Đang đứng ở màn Wi-Fi thì in `[fail] ota check` lên màn.
 
 ## [2.1.1] — 01/12/2026
 

@@ -22,7 +22,7 @@ LV_FONT_DECLARE(font_td_26b);
 #define E_DO    lv_color_hex(0xC4372C)
 #define E_LINK  lv_color_hex(0x1F74C9)
 
-static const uint32_t HOI_LAI_MS = 30000;        // app đang mở: hỏi lại mỗi 30 giây
+static const uint32_t HOI_LAI_MS = 10000;        // app đang mở: hỏi lại mỗi 10 giây (server giữ số 10–60 s)
 static const uint32_t DANG_TINH_MS = 4000;       // server chưa có số: hỏi lại sớm
 static const uint32_t LOI_MS = 10000;
 static const uint32_t TU_DONG_MS = 2UL * 60 * 1000;   // không chạm 2 phút: về màn chính, quên mã

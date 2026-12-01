@@ -222,6 +222,7 @@ static String trang_thai_cn;          // dòng "Cập nhật: …" trên bảng 
 static String ghi_chu_kd;             // "lần trước bo vừa crash…" — giữ tới lần khởi động sau
 static TrangThai tt_cuoi;              // để vẽ lại màn chính nếu cập nhật hỏng
 static bool co_tt = false;
+static bool cn_loi = false;            // lần hỏi bản mới gần nhất lỗi → thử lại sau 10 phút
 static void cap_nhat_thong_tin();
 
 // Hỏi bản mới; có thì cài luôn (bo tự khởi động lại, đồng bộ lại không kêu).
@@ -230,8 +231,13 @@ static void kiem_tra_cap_nhat() {
   Serial.printf("[cap-nhat] hỏi; RAM trong %u, stack loop còn %u\n",
                 heap_caps_get_free_size(MALLOC_CAP_INTERNAL), uxTaskGetStackHighWaterMark(nullptr));
   KetQuaCapNhat r = cap_nhat_kiem_tra(so);
+  cn_loi = (r == CN_LOI);
   if (r == CN_MOI_NHAT) trang_thai_cn = "bản mới nhất";
-  else if (r == CN_LOI) trang_thai_cn = String(cap_nhat_loi());
+  else if (r == CN_LOI) {
+    trang_thai_cn = String(cap_nhat_loi());
+    // Đang đứng ở màn Wi-Fi (chưa lấy được dữ liệu): in ra để nhìn màn là biết, không im lặng.
+    if (man_wifi) term_dong("[fail] ota check  retry in 10 min");
+  }
   else {
     char pb[16];
     if (so >= 100) snprintf(pb, sizeof pb, "%d.%d.%d", so / 100, so / 10 % 10, so % 10);
@@ -255,6 +261,7 @@ static void kiem_tra_cap_nhat() {
     cap_nhat_cai();                    // thành công thì không quay lại đây
     delay(5000);                       // để kịp đọc dòng [fail] rồi mới về màn chính
     trang_thai_cn = String(cap_nhat_loi());
+    cn_loi = true;
     chup_man_bat();
     if (co_tt) gd_cap_nhat(tt_cuoi, -1);
   }
@@ -432,11 +439,12 @@ void loop() {
   chup_man_chay();
   // Hỏi bản mới: lần đầu sau khi đã lấy được dữ liệu (hoặc 2 phút sau khi vào Wi-Fi mà
   // vẫn chưa lấy được — để bản sửa lỗi vẫn tới được màn đang hỏng), rồi mỗi 6 giờ.
+  // Lần hỏi lỗi thì thử lại sau 10 phút (2.1.0 hỏi lỗi một lần rồi chờ 6 giờ → phải nạp USB).
   static uint32_t lan_hoi_cn = 0;
   static bool da_hoi_cn = false;
   bool san_sang = co_tt || (bat_dau_wifi && millis() - bat_dau_wifi > 120000);
   if (san_sang && WiFi.status() == WL_CONNECTED &&
-      (!da_hoi_cn || millis() - lan_hoi_cn > 6UL * 3600 * 1000)) {
+      (!da_hoi_cn || millis() - lan_hoi_cn > (cn_loi ? 10UL * 60 * 1000 : 6UL * 3600 * 1000))) {
     da_hoi_cn = true;
     lan_hoi_cn = millis();
     kiem_tra_cap_nhat();
