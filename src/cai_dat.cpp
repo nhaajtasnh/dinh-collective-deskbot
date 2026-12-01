@@ -22,7 +22,23 @@ void cai_dat_doc() {
   cai_dat.im_lang  = pref.getBool("mute", false);
   cai_dat.do_sang  = pref.getUChar("bright", 80);
   cai_dat.am_luong = pref.getUChar("vol", cai_dat.im_lang ? 0 : 70);
+  cai_dat.n_wifi = 0;
+  for (int i = 0; i < WIFI_TOI_DA; i++) {
+    char k[4];
+    snprintf(k, sizeof k, "w%d", i);
+    String t = pref.getString(k, "");
+    if (t.isEmpty()) continue;
+    snprintf(k, sizeof k, "k%d", i);
+    cai_dat.ds_ten[cai_dat.n_wifi] = t;
+    cai_dat.ds_mk[cai_dat.n_wifi++] = pref.getString(k, "");
+  }
   pref.end();
+  // Bản trước 2.2.0 chỉ có một mạng: đưa nó vào danh sách.
+  if (!cai_dat.n_wifi && cai_dat.wifi_ten.length()) {
+    cai_dat.ds_ten[0] = cai_dat.wifi_ten;
+    cai_dat.ds_mk[0] = cai_dat.wifi_mk;
+    cai_dat.n_wifi = 1;
+  }
 }
 
 // Mã bí mật sinh ngẫu nhiên MỘT lần rồi lưu trong bo (từ 1.4). Trước đó suy từ MAC,
@@ -50,7 +66,53 @@ void cai_dat_luu() {
   pref.putBool("mute", cai_dat.im_lang);
   pref.putUChar("bright", cai_dat.do_sang);
   pref.putUChar("vol", cai_dat.am_luong);
+  for (int i = 0; i < WIFI_TOI_DA; i++) {
+    char k[4];
+    snprintf(k, sizeof k, "w%d", i);
+    if (i < cai_dat.n_wifi) pref.putString(k, cai_dat.ds_ten[i]); else pref.remove(k);
+    snprintf(k, sizeof k, "k%d", i);
+    if (i < cai_dat.n_wifi) pref.putString(k, cai_dat.ds_mk[i]); else pref.remove(k);
+  }
   pref.end();
+}
+
+// Đưa mạng i lên đầu danh sách và chọn làm mạng chính (chưa lưu).
+static void len_dau(int i) {
+  String t = cai_dat.ds_ten[i], m = cai_dat.ds_mk[i];
+  for (int j = i; j > 0; j--) { cai_dat.ds_ten[j] = cai_dat.ds_ten[j - 1]; cai_dat.ds_mk[j] = cai_dat.ds_mk[j - 1]; }
+  cai_dat.ds_ten[0] = t;
+  cai_dat.ds_mk[0] = m;
+  cai_dat.wifi_ten = t;
+  cai_dat.wifi_mk = m;
+}
+
+void cai_dat_wifi_them(const String &ten, const String &mk) {
+  if (ten.isEmpty()) return;
+  int i = 0;
+  while (i < cai_dat.n_wifi && cai_dat.ds_ten[i] != ten) i++;
+  if (i == cai_dat.n_wifi) {                       // mạng mới: đầy thì bỏ mạng cũ nhất (cuối)
+    if (cai_dat.n_wifi < WIFI_TOI_DA) cai_dat.n_wifi++;
+    i = cai_dat.n_wifi - 1;
+  }
+  cai_dat.ds_ten[i] = ten;
+  cai_dat.ds_mk[i] = mk;
+  len_dau(i);
+  cai_dat_luu();
+}
+
+void cai_dat_wifi_chon(int i) {
+  if (i < 0 || i >= cai_dat.n_wifi) return;
+  len_dau(i);
+  cai_dat_luu();
+}
+
+void cai_dat_wifi_xoa(int i) {
+  if (i < 0 || i >= cai_dat.n_wifi || cai_dat.ds_ten[i] == cai_dat.wifi_ten) return;   // không xoá mạng đang dùng
+  for (int j = i; j < cai_dat.n_wifi - 1; j++) { cai_dat.ds_ten[j] = cai_dat.ds_ten[j + 1]; cai_dat.ds_mk[j] = cai_dat.ds_mk[j + 1]; }
+  cai_dat.n_wifi--;
+  cai_dat.ds_ten[cai_dat.n_wifi] = "";
+  cai_dat.ds_mk[cai_dat.n_wifi] = "";
+  cai_dat_luu();
 }
 
 void cai_dat_xoa_wifi() {
@@ -84,6 +146,11 @@ static void trang_chinh() {
     "small{color:#9fd3c2}</style><h2>Cài đặt màn hình tiền về</h2><form method=post action=/luu>"
     "<label>Tên Wi-Fi ở Studio (2.4GHz)</label><input name=ssid list=ds required value=\"");
   h += thoat(cai_dat.wifi_ten) + "\"><datalist id=ds>" + ds + "</datalist>";
+  if (cai_dat.n_wifi > 1) {
+    h += F("<p><small>Đã lưu:");
+    for (int i = 0; i < cai_dat.n_wifi; i++) h += (i ? ", " : " ") + thoat(cai_dat.ds_ten[i]);
+    h += F(". Nhập mạng mới để thêm (tối đa 4), mạng cũ nhất bị bỏ.</small></p>");
+  }
   h += F("<label>Mật khẩu Wi-Fi</label><input name=pass type=password value=\"");
   h += thoat(cai_dat.wifi_mk) + "\">";
   h += F("<label>Token màn hình</label><input name=token required value=\"");
@@ -95,14 +162,12 @@ static void trang_chinh() {
 }
 
 static void luu() {
-  cai_dat.wifi_ten = web.arg("ssid");
-  cai_dat.wifi_mk  = web.arg("pass");
   cai_dat.token    = web.arg("token");
   String s = web.arg("server");
   s.trim();
   while (s.endsWith("/")) s.remove(s.length() - 1);
   cai_dat.server = s.length() ? s : String(SERVER_MAC_DINH);
-  cai_dat_luu();
+  cai_dat_wifi_them(web.arg("ssid"), web.arg("pass"));   // thêm vào danh sách, chọn làm mạng chính, lưu
   web.send(200, "text/html; charset=utf-8",
            "<meta charset=utf-8><h2>Đã lưu ✓</h2><p>Màn hình đang khởi động lại và vào Wi-Fi Studio.</p>");
   da_luu = true;

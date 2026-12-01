@@ -20,6 +20,7 @@
 #include "tien_ve.h"
 #include "giao_dien.h"
 #include "man_app.h"
+#include "man_den.h"
 #include "chup_man.h"
 #include "cap_nhat.h"
 #include "esp_system.h"
@@ -141,6 +142,10 @@ static void mo_cai_dat(const char *ly_do) {
   dang_cai_dat = true;
 }
 
+static int wifi_thu = 0;                    // đang thử cai_dat.ds_ten[wifi_thu] (2.2.0)
+static const uint32_t THU_MOI_MANG_MS = 25000;
+static void gui_ds_wifi() { gd_dat_ds_wifi(cai_dat.ds_ten, cai_dat.n_wifi); }
+
 // ── Màn vào Wi-Fi kiểu terminal (1.9.7) ────────────────────────────────────────
 // Hiện từ lúc vào Wi-Fi tới khi lấy được dữ liệu lần đầu; spinner | / - \ bằng chữ mono.
 static bool man_wifi = false;
@@ -157,7 +162,7 @@ static void man_wifi_mo() {
   d_join = term_dong("[ |  ] join");
   d_get = -1;
   da_vao = false;
-  term_chan("tap screen to change wi-fi. setup opens after 60s.");
+  term_chan("tap screen to change wi-fi. setup opens if no saved wi-fi works.");
   man_wifi = true;
 }
 
@@ -181,7 +186,8 @@ static void man_wifi_chay() {
       term_chan("waiting for sidebot. tap screen to change wi-fi.");
     } else {
       char thanh[21];
-      int day = ms >= 60000 ? 20 : (int)(ms * 20 / 60000);
+      uint32_t han = cai_dat.n_wifi > 1 ? THU_MOI_MANG_MS : 60000;
+      int day = ms >= han ? 20 : (int)(ms * 20 / han);
       for (int k = 0; k < 20; k++) thanh[k] = k < day ? '#' : '.';
       thanh[20] = 0;
       term_sua(d_join, "[ %c  ] join     %2lus [%s]", c, ms / 1000, thanh);
@@ -209,13 +215,38 @@ static void man_wifi_loi(int ma) {
   if (d_get >= 0) d_get = term_dong("[ |  ] GET /man-hinh/tien-ve");
 }
 
+// Wi-Fi đã lưu (2.2.0): thử mạng chính trước; 25 giây không vào được thì thử lần lượt các
+// mạng đã lưu khác (đổi chỗ ngồi / mạng Studio tắt). Hết danh sách mới mở cài đặt.
+
+static void bat_dau_mang(int i) {
+  wifi_thu = i;
+  const String &ten = cai_dat.n_wifi ? cai_dat.ds_ten[i] : cai_dat.wifi_ten;
+  const String &mk = cai_dat.n_wifi ? cai_dat.ds_mk[i] : cai_dat.wifi_mk;
+  WiFi.begin(ten.c_str(), mk.c_str());
+  bat_dau_wifi = millis();
+}
+
 static void vao_wifi() {
   WiFi.mode(WIFI_STA);
   WiFi.setHostname("deskbot");
   WiFi.setAutoReconnect(true);
-  WiFi.begin(cai_dat.wifi_ten.c_str(), cai_dat.wifi_mk.c_str());
-  bat_dau_wifi = millis();
+  bat_dau_mang(0);
   man_wifi_mo();
+}
+
+// Gọi trong loop khi chưa từng vào được: hết giờ mạng này thì chuyển mạng đã lưu kế tiếp.
+// true = đã thử hết, nên mở cài đặt.
+static bool thu_mang_khac() {
+  uint32_t han = cai_dat.n_wifi > 1 ? THU_MOI_MANG_MS : 60000;
+  if (millis() - bat_dau_wifi <= han) return false;
+  if (wifi_thu + 1 >= cai_dat.n_wifi) return true;
+  WiFi.disconnect();
+  bat_dau_mang(wifi_thu + 1);
+  if (man_wifi) {
+    term_dong("[fail] %s", cai_dat.ds_ten[wifi_thu - 1].c_str());
+    d_join = term_dong("[ |  ] join  %s", cai_dat.ds_ten[wifi_thu].c_str());
+  }
+  return false;
 }
 
 static String trang_thai_cn;          // dòng "Cập nhật: …" trên bảng Thông tin
@@ -400,6 +431,7 @@ void setup() {
   gd_dat_ham_do_sang(doi_do_sang, cai_dat.do_sang);
   gd_dat_im_lang(cai_dat.im_lang);
   gd_dat_ham_am_luong(doi_am_luong, cai_dat.am_luong);
+  gui_ds_wifi();
   if (cai_dat.am_luong) am_thanh_dat_am_luong(cai_dat.am_luong);
   mc_tao();
   ma_tao();
@@ -427,10 +459,12 @@ void loop() {
   }
 
   // Không vào được Wi-Fi sau 60 s → mở chế độ cài đặt (vẫn giữ Wi-Fi cũ đã lưu).
-  if (WiFi.status() != WL_CONNECTED && bat_dau_wifi && millis() - bat_dau_wifi > 60000 && phien_cu.isEmpty()) {
+  if (WiFi.status() != WL_CONNECTED && bat_dau_wifi && phien_cu.isEmpty() && thu_mang_khac()) {
     mo_cai_dat("Không vào được Wi-Fi đã lưu.");
     return;
   }
+  // Vào được bằng mạng dự phòng: lần sau thử nó trước.
+  if (wifi_thu && WiFi.status() == WL_CONNECTED) { cai_dat_wifi_chon(wifi_thu); wifi_thu = 0; gui_ds_wifi(); }
   if (WiFi.status() == WL_CONNECTED) {
     chup_man_bat();
     static bool da_ntp = false;            // giờ cho màn chờ: NTP, múi giờ VN
@@ -497,6 +531,7 @@ void loop() {
   man_wifi_chay();
   mc_chay();
   ma_chay();
+  md_chay();
   static uint32_t lan_wifi = 0;
   if (millis() - lan_wifi > 2000) {
     lan_wifi = millis();
@@ -528,6 +563,16 @@ void loop() {
       break;
     case SK_CAI_LAI_WIFI:
       mo_cai_dat("Đổi Wi-Fi hoặc token.");
+      break;
+    case SK_CHON_WIFI:                    // Cài đặt › Wi-Fi › chạm mạng đã lưu: chọn rồi khởi động lại
+      cai_dat_wifi_chon(gd_wifi_so());
+      gd_bao_cap_nhat("Đang chuyển Wi-Fi…", ("\"" + cai_dat.wifi_ten + "\"\n\ndeskbot khởi động lại để vào mạng này.").c_str());
+      delay(800);
+      ESP.restart();
+      break;
+    case SK_XOA_WIFI:
+      cai_dat_wifi_xoa(gd_wifi_so());
+      gui_ds_wifi();
       break;
     default: break;
   }
