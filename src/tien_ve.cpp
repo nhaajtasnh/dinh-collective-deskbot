@@ -61,6 +61,8 @@ static int hoi(TrangThai &tt) {
   tt.tong_ra = doc["tong_ra_hom_nay"] | (int64_t)0;
   tt.so_luot_ra = doc["so_luot_ra_hom_nay"] | 0;
   tt.tong_co_the_thieu = doc["tong_co_the_thieu"] | false;
+  tt.ht_mau = doc["he_thong"]["mau"] | "";
+  tt.ht_chu = doc["he_thong"]["chu"] | "";
   tt.n = 0;
   for (JsonObject g : doc["giao_dich"].as<JsonArray>()) {
     if (tt.n >= 12) break;

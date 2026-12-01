@@ -236,6 +236,39 @@ static void mo_quy(lv_event_t *) { ma_mo("quy", "Quỹ", true); }
 static void mo_don(lv_event_t *) { ma_mo("don-hang", "Đơn hàng", false); }
 static void mo_hoa_don(lv_event_t *) { ma_mo("hoa-don", "Hoá đơn", false); }
 static void mo_kho(lv_event_t *) { ma_mo("kho", "Kho", false); }
+static void mo_he_thong(lv_event_t *) { ma_mo("he-thong", "Hệ thống", false); }
+
+// ── Chấm "Hệ thống" góc trái thanh trên (2.6.0) ──
+// Viên trắng nhỏ: chấm màu + một câu sidebot tóm tắt ("Hệ thống ổn" / "Matebot: Không phản hồi").
+// Chạm = mở app Hệ thống. Sidebot cũ không gửi `he_thong` → ẩn.
+static lv_obj_t *p_ht, *p_ht_cham, *p_ht_chu;
+static void tao_cham_he_thong() {
+  p_ht = khoi(man_chinh, 16, 8, LV_SIZE_CONTENT, 22, lv_color_white(), 11);
+  lv_obj_set_flex_flow(p_ht, LV_FLEX_FLOW_ROW);
+  lv_obj_set_flex_align(p_ht, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  lv_obj_set_style_pad_left(p_ht, 9, 0);
+  lv_obj_set_style_pad_right(p_ht, 10, 0);
+  lv_obj_set_style_pad_column(p_ht, 6, 0);
+  lv_obj_add_flag(p_ht, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_ext_click_area(p_ht, 8);
+  lv_obj_set_style_bg_color(p_ht, lv_color_hex(0xEEEEEC), LV_STATE_PRESSED);
+  bong_nhe(p_ht, 6, 1, 30);
+  lv_obj_add_event_cb(p_ht, mo_he_thong, LV_EVENT_CLICKED, nullptr);
+  p_ht_cham = khoi(p_ht, 0, 0, 8, 8, C_OK, 4);
+  p_ht_chu = lv_label_create(p_ht);
+  lv_obj_set_style_text_font(p_ht_chu, &font_vn_11, 0);
+  lv_obj_set_style_text_color(p_ht_chu, E_MUC, 0);
+  lv_label_set_text(p_ht_chu, "");
+  lv_obj_add_flag(p_ht, LV_OBJ_FLAG_HIDDEN);
+}
+static void dat_cham_he_thong(const String &mau, const String &chu) {
+  if (!mau.length()) { lv_obj_add_flag(p_ht, LV_OBJ_FLAG_HIDDEN); return; }
+  lv_color_t m = mau == "loi" ? C_DO : mau == "cho" ? C_CAM : C_OK;
+  lv_obj_set_style_bg_color(p_ht_cham, m, 0);
+  lv_obj_set_style_text_color(p_ht_chu, mau == "ok" ? E_MUC : m, 0);
+  lv_label_set_text(p_ht_chu, chu.c_str());
+  lv_obj_remove_flag(p_ht, LV_OBJ_FLAG_HIDDEN);
+}
 static void mo_den(lv_event_t *) { md_mo(); }
 static void sap_co(lv_event_t *e) {
   char b[48];
@@ -364,6 +397,7 @@ void gd_tao() {
   o_app(6, &app_thoi_tiet_52, "Thời tiết", bam_cho);
   o_app(7, &app_chup_man_52, "Chụp màn", mo_chup);
   o_app(8, &app_kho_52, "Kho", mo_kho);
+  tao_cham_he_thong();
 
   l_toast = nhan(man_chinh, &font_vn_12b, lv_color_white(), 0, 0);
   lv_obj_set_style_bg_color(l_toast, E_MUC, 0);
@@ -575,6 +609,7 @@ void gd_cap_nhat(const TrangThai &tt, int moi_idx) {
   lv_obj_t *dang = lv_screen_active();
   if (dang != man_chinh && dang != man_cd && !mc_dang_mo() && !ma_dang_mo()) lv_screen_load(man_chinh);   // màn chờ/Cài đặt/app: ở yên
   lv_label_set_text(l_gio, tt.bay_gio.c_str());
+  dat_cham_he_thong(tt.ht_mau, tt.ht_chu);
   lv_label_set_text(l_tong, tien(tt.tong_hom_nay).c_str());
   String sl = String(tt.so_luot) + " lượt";
   if (tt.tong_co_the_thieu) sl += " · tổng có thể thiếu";
