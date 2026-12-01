@@ -24,7 +24,7 @@ static const int HT = M + 6;                // đầu màn
 static const int TW = (480 - 2 * M - G) / 2, TH = 186, TY = 51;   // thẻ lật
 static const int BY = TY + TH + 6 + G, BH = 320 - M - BY;         // hàng cuối
 
-static lv_obj_t *man, *l_duong, *l_am, *chip, *l_chip_so, *l_chip_ct, *l_so[2];
+static lv_obj_t *man, *l_duong, *l_am, *chip, *l_chip_so, *l_chip_ct, *l_so[2], *cham_chip;
 static lv_obj_t *l_tt, *l_noi, *l_nhiet, *l_cao, *l_thap, *l_thu[7], *i_tt[7], *l_n7[7];
 static volatile bool da_cham = false;
 static void cham(lv_event_t *) { da_cham = true; }
@@ -89,7 +89,7 @@ void mc_tao() {
   l_duong = nhan(man, &font_vn_12b, MUC); lv_obj_set_pos(l_duong, M, HT - 10);
   l_am = nhan(man, &font_vn_11, MO);      lv_obj_set_pos(l_am, M, HT + 5);
   chip = khoi(man, 480 - M - 224, HT - 3, 224, 22, 11, TRANG, LV_OPA_COVER); bong(chip, 6, 1, 30);
-  lv_obj_t *cham_xanh = khoi(chip, 10, 9, 6, 6, 3, 0x34A853, LV_OPA_COVER);   // khớp tâm chữ số (void)cham_xanh;
+  cham_chip = khoi(chip, 10, 9, 6, 6, 3, 0x34A853, LV_OPA_COVER);   // khớp tâm chữ số; xanh = vào, đỏ gạch = ra
   l_chip_so = nhan(chip, &font_vn_12b, SO);  lv_obj_align(l_chip_so, LV_ALIGN_LEFT_MID, 22, 0);
   l_chip_ct = nhan(chip, &font_vn_11, MO);
   lv_obj_set_size(l_chip_ct, 120, lv_font_get_line_height(&font_vn_11));   // 1 dòng, dài thì "…"
@@ -169,8 +169,9 @@ void mc_thoi_tiet_loi(const char *chu) {
   lv_label_set_text(l_noi, chu);
 }
 
-void mc_tien(const char *so, const char *ct) {
+void mc_tien(const char *so, const char *ct, bool ra) {
   if (!so || !so[0]) { lv_obj_add_flag(chip, LV_OBJ_FLAG_HIDDEN); return; }
+  lv_obj_set_style_bg_color(cham_chip, lv_color_hex(ra ? 0xB5483B : 0x34A853), 0);
   lv_label_set_text(l_chip_so, so);
   lv_label_set_text(l_chip_ct, ct);
   lv_obj_remove_flag(chip, LV_OBJ_FLAG_HIDDEN);

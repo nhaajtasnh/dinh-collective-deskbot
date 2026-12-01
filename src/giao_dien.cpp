@@ -59,7 +59,8 @@ static String tien(int64_t v, bool dau_cong = false) {
   char tmp[24];
   int n = snprintf(tmp, sizeof tmp, "%llu", (unsigned long long)u);
   int k = 0;
-  if (am) s[k++] = '-'; else if (dau_cong) s[k++] = '+';
+  if (am) { memcpy(s + k, "\xE2\x88\x92", 3); k += 3; }   // "−" (U+2212), font_vn_12b có
+  else if (dau_cong) s[k++] = '+';
   for (int i = 0; i < n; i++) {
     s[k++] = tmp[i];
     if ((n - i - 1) % 3 == 0 && i != n - 1) s[k++] = '.';
@@ -161,6 +162,7 @@ static void keo_sang(lv_event_t *e) {
 #define E_MO    lv_color_hex(0x7C7C78)
 #define E_KE    lv_color_hex(0xEEEEEC)
 #define E_XANH  lv_color_hex(0x3A7553)
+#define E_RA    lv_color_hex(0xB5483B)   // tiền ra (2.3.0): đỏ gạch dịu, cùng độ đậm với xanh
 LV_FONT_DECLARE(font_vn_11);
 LV_FONT_DECLARE(font_vn_12b);
 LV_FONT_DECLARE(font_tien_28b);
@@ -545,6 +547,7 @@ static String dong_phu(const GiaoDich &g) {
   String s = g.gio.length() ? g.gio : String("trước đó");
   if (g.quy.length()) s += " · " + g.quy;
   if (g.noi_bo) s += " · chuyển nội bộ, không cộng vào tổng";
+  else if (g.so_tien < 0) s += " · tiền ra";
   return s;
 }
 
@@ -560,6 +563,7 @@ void gd_cap_nhat(const TrangThai &tt, int moi_idx) {
   lv_label_set_text(l_tong, tien(tt.tong_hom_nay).c_str());
   String sl = String(tt.so_luot) + " lượt";
   if (tt.tong_co_the_thieu) sl += " · tổng có thể thiếu";
+  else if (tt.tong_ra > 0) sl += " · đã chi " + tien(tt.tong_ra);   // 2.3.0: tổng tiền ra hôm nay
   else if (tt.n && tt.gd[0].gio.length()) sl += " · mới nhất " + tt.gd[0].gio;
   lv_label_set_text(l_luot, sl.c_str());
   lv_obj_set_style_text_color(l_luot, tt.tong_co_the_thieu ? C_CAM : E_MO, 0);
@@ -580,7 +584,8 @@ void gd_cap_nhat(const TrangThai &tt, int moi_idx) {
     lv_label_set_text(the_ten[i], ten.c_str());
     lv_obj_set_style_text_color(the_ten[i], E_MUC, 0);
     lv_label_set_text(the_so[i], tien(g.so_tien, true).c_str());
-    lv_obj_set_style_text_color(the_so[i], g.noi_bo ? E_MO : E_XANH, 0);   // nội bộ: xám, không cộng
+    // nội bộ: xám, không cộng; tiền ra: đỏ gạch "−…" (2.3.0)
+    lv_obj_set_style_text_color(the_so[i], g.noi_bo ? E_MO : g.so_tien < 0 ? E_RA : E_XANH, 0);
   }
   if (moi_idx >= 0 && moi_idx < SO_DONG) {
     // Khoản mới: nền xám nhạt sau dòng đó rồi mờ dần, tổng đếm lên — không đổi màu cả thẻ.

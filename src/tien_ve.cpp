@@ -35,7 +35,8 @@ static int hoi(TrangThai &tt) {
   if (!tls_san) { tls.useBuiltinCACertBundle(); tls_san = true; }
   http.setTimeout(8000);
   http.setReuse(true);
-  if (!http.begin(tls, cai_dat.server + "/man-hinh/tien-ve")) return -2;
+  // ?ra=1: kèm cả khoản tiền ra (2.3.0, sidebot 01/12). Sidebot cũ bỏ qua tham số → chỉ tiền vào.
+  if (!http.begin(tls, cai_dat.server + "/man-hinh/tien-ve?ra=1")) return -2;
   http.addHeader("X-Man-Hinh-Token", cai_dat.token);
   int code = http.GET();
   if (code != 200) {
@@ -57,6 +58,8 @@ static int hoi(TrangThai &tt) {
   tt.hom_nay = doc["hom_nay"] | "";
   tt.tong_hom_nay = doc["tong_hom_nay"] | (int64_t)0;
   tt.so_luot = doc["so_luot_hom_nay"] | 0;
+  tt.tong_ra = doc["tong_ra_hom_nay"] | (int64_t)0;
+  tt.so_luot_ra = doc["so_luot_ra_hom_nay"] | 0;
   tt.tong_co_the_thieu = doc["tong_co_the_thieu"] | false;
   tt.n = 0;
   for (JsonObject g : doc["giao_dich"].as<JsonArray>()) {

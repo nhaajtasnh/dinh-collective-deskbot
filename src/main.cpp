@@ -355,10 +355,11 @@ static void mc_chip(const TrangThai &tt) {
   if (k < 0) { mc_tien("", ""); return; }
   const GiaoDich &g = tt.gd[k];
   // Giờ trước (luôn thấy), rồi người gửi / nội dung CK — đơn hàng thì nội dung có mã DH.
+  // Tiền ra (2.3.0): cùng chip, số "−…", chấm đỏ gạch; người = bên nhận.
   String ai = g.nguoi_gui.length() ? g.nguoi_gui : g.noi_dung;
   String ct = g.gio.length() ? g.gio : String("");
   if (ai.length()) ct += (ct.length() ? " · " : "") + ai;
-  mc_tien(so_tien(g.so_tien).c_str(), ct.c_str());
+  mc_tien(so_tien(g.so_tien).c_str(), ct.c_str(), g.so_tien < 0);
 }
 
 static void mc_ve_gio(bool ep) {
@@ -487,13 +488,13 @@ void loop() {
   TrangThai tt;
   if (tien_ve_lay(tt)) {
     man_wifi_xong();
-    int moi = -1, so_moi = 0;
+    int moi = -1, so_moi = 0, so_ra = 0;
     if (tt.phien != phien_cu) {
       // Lần đầu, hoặc server vừa khởi động lại: đồng bộ, không kêu.
       phien_cu = tt.phien;
     } else {
       for (int i = tt.n - 1; i >= 0; i--) {
-        if (tt.gd[i].seq > seq_cu && !tt.gd[i].noi_bo) { so_moi++; moi = i; }
+        if (tt.gd[i].seq > seq_cu && !tt.gd[i].noi_bo) { (tt.gd[i].so_tien < 0 ? so_ra : so_moi)++; moi = i; }
       }
     }
     seq_cu = tt.moi_nhat;
@@ -503,6 +504,7 @@ void loop() {
     gd_trang_thai_mang(true, "");
     chinh_do_sang(tt.bay_gio);
     if (so_moi && !cai_dat.im_lang) am_thanh_ting(min(so_moi, 3));
+    if (so_ra && !cai_dat.im_lang) am_thanh_ra(min(so_ra, 2));     // xếp hàng sau tiếng ting
     cap_nhat_thong_tin();
   } else {
     int lien_tiep = 0;
