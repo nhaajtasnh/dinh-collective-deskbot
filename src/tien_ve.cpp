@@ -137,6 +137,7 @@ static void hoi_app(const char *ten, const char *pin, KetQuaApp &kq) {
     chep(x.so, sizeof x.so, d["so"] | "");
     chep(x.tag, sizeof x.tag, d["tag"] | "");
     chep(x.mau, sizeof x.mau, d["mau"] | "");
+    x.muc = d["muc"] | false;
   }
 }
 

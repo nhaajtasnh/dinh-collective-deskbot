@@ -166,7 +166,7 @@ LV_FONT_DECLARE(font_tien_28b);
 LV_FONT_DECLARE(font_td_26b);
 extern "C" const lv_image_dsc_t app_quy_52, app_lich_52, app_cai_dat_52, app_don_hang_52, app_hoa_don_52,
     app_thoi_tiet_52, app_den_52, app_he_thong_52, app_cai_dat_30, app_den_30, app_don_hang_30,
-    app_thoi_tiet_30, app_he_thong_30, app_am_luong_30, app_chup_man_52, wifi_1, wifi_2, wifi_3;
+    app_thoi_tiet_30, app_he_thong_30, app_am_luong_30, app_chup_man_52, app_kho_52, wifi_1, wifi_2, wifi_3;
 
 static lv_obj_t *man_cd, *the_tien, *l_toast, *l_tieng_cd, *l_wifi_cd, *l_cn_cd, *i_wifi_nen, *i_wifi, *bang_chup, *tr_am;
 static uint32_t het_toast = 0;
@@ -215,6 +215,7 @@ static void ve_chinh(lv_event_t *) { lv_screen_load(man_chinh); }
 static void mo_quy(lv_event_t *) { ma_mo("quy", "Quỹ", true); }
 static void mo_don(lv_event_t *) { ma_mo("don-hang", "Đơn hàng", false); }
 static void mo_hoa_don(lv_event_t *) { ma_mo("hoa-don", "Hoá đơn", false); }
+static void mo_kho(lv_event_t *) { ma_mo("kho", "Kho", false); }
 static void sap_co(lv_event_t *e) {
   char b[48];
   snprintf(b, sizeof b, "%s: sắp có", (const char *)lv_event_get_user_data(e));
@@ -326,6 +327,7 @@ void gd_tao() {
   o_app(5, &app_hoa_don_52, "Hoá đơn", mo_hoa_don);
   o_app(6, &app_thoi_tiet_52, "Thời tiết", bam_cho);
   o_app(7, &app_chup_man_52, "Chụp màn", mo_chup);
+  o_app(8, &app_kho_52, "Kho", mo_kho);
 
   l_toast = nhan(man_chinh, &font_vn_12b, lv_color_white(), 0, 0);
   lv_obj_set_style_bg_color(l_toast, E_MUC, 0);

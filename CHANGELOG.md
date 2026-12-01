@@ -16,7 +16,7 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 ### Chờ kiểm trên máy thật
 - 2.0.4: nền xám nhạt + tổng đếm lên khi có tiền về đã đủ nổi chưa; icon HomeKit trên màn thật.
 - 2.1.0: app Đơn hàng / Hoá đơn khớp Notion; cuộn danh sách bằng tay có mượt không. (Quỹ: đã đặt `MAN_HINH_PIN`, số dư khớp DC_Funds — người dùng xác nhận 01/12.)
-- 2.1.2: đơn/hoá đơn mới hiện trong app sau ~20–30 giây; bo tự lên 2.1.2 qua OTA (lần đầu từ 2.1.1).
+- 2.1.2: đơn/hoá đơn mới hiện trong app sau ~20–30 giây; bo tự lên 2.1.2 qua OTA (lần đầu từ 2.1.1); app Kho khớp tồn trên Notion; Quỹ cuộn xuống thấy giao dịch, RAM trong vẫn đủ (30 dòng × 6 đối tượng LVGL, nằm PSRAM).
 
 ### Ghi chú kỹ thuật (đừng đổi)
 - Đường dẫn `/man-hinh/tien-ve` + header `X-Man-Hinh-Token` (sidebot) và ngăn NVS `manhinh` giữ tên cũ có chủ ý: đổi thì bo mất kết nối / quên cài đặt.
@@ -27,6 +27,8 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 ## [2.1.2] — 01/12/2026
 
 - **App cập nhật nhanh hơn**: app đang mở hỏi lại mỗi 10 giây (trước 30 giây); sidebot giữ số đơn 10 s / hoá đơn 15 s / quỹ 60 s (sidebot #312). Đơn hoặc hoá đơn mới hiện sau khoảng 20–30 giây.
+- **App Kho** (ô cuối lưới app, icon ESSENSE "Stock"): tồn HN / SG, hàng vào / ra 7 ngày, danh sách phiếu kho mới ghi nhất (sidebot `kho`).
+- **App Quỹ thêm giao dịch gần đây** dưới số dư từng quỹ (thu / chi / chuyển quỹ, chuyển quỹ gộp "A → B"). Danh sách app chứa tới 30 dòng (trước 15); JSON có `muc: true` = dòng tiêu đề mục, vẽ chữ nhỏ xám.
 - **Hỏi bản mới lỗi thì thử lại sau 10 phút** thay vì chờ 6 giờ. 2.1.0 hỏng đúng ở đây: lần hỏi duy nhất lỗi vì thiếu RAM, tắt/mở lại không qua được, phải nạp USB. Đang đứng ở màn Wi-Fi thì in `[fail] ota check` lên màn.
 
 ## [2.1.1] — 01/12/2026

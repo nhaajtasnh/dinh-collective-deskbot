@@ -239,13 +239,16 @@ void ma_ve(const KetQuaApp &k) {
     lv_obj_remove_flag(r_hang[i], LV_OBJ_FLAG_HIDDEN);
     if (i) lv_obj_remove_flag(r_ke[i], LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(r_ke[i], LV_OBJ_FLAG_HIDDEN);
     lv_label_set_text(r_chinh[i], d.chinh);
+    // Dòng tiêu đề mục (vd "Giao dịch gần đây" trong Quỹ): chữ nhỏ xám sát đáy hàng.
+    lv_obj_set_style_text_font(r_chinh[i], d.muc ? &font_vn_12b : &font_vn_14, 0);
+    lv_obj_set_style_text_color(r_chinh[i], d.muc ? E_MO : E_SO, 0);
     lv_label_set_text(r_phu[i], d.phu);
     lv_label_set_text(r_so[i], d.so);
     lv_obj_set_style_text_color(r_so[i], !strcmp(d.mau, "loi") && !d.tag[0] ? E_DO : E_SO, 0);
     lv_label_set_text(r_tag[i], d.tag);
     lv_obj_set_style_text_color(r_tag[i], mau(d.mau), 0);
     // Không có phụ đề thì dòng chính xuống giữa hàng.
-    lv_obj_set_y(r_chinh[i], d.phu[0] ? 4 : 11);
+    lv_obj_set_y(r_chinh[i], d.muc ? 20 : d.phu[0] ? 4 : 11);
     lv_obj_set_y(r_so[i], d.tag[0] ? 5 : 12);
   }
   if (k.n_dong) lv_obj_add_flag(l_trong, LV_OBJ_FLAG_HIDDEN);
