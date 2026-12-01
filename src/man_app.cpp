@@ -244,7 +244,9 @@ void ma_ve(const KetQuaApp &k) {
     lv_obj_set_style_text_color(r_chinh[i], d.muc ? E_MO : E_SO, 0);
     lv_label_set_text(r_phu[i], d.phu);
     lv_label_set_text(r_so[i], d.so);
-    lv_obj_set_style_text_color(r_so[i], !strcmp(d.mau, "loi") && !d.tag[0] ? E_DO : E_SO, 0);
+    // Không có nhãn trạng thái thì màu nằm ở con số: đỏ = âm/lỗi, xanh = hàng/tiền vào (Kho).
+    lv_obj_set_style_text_color(r_so[i], d.tag[0] ? E_SO : !strcmp(d.mau, "loi") ? E_DO
+                                       : !strcmp(d.mau, "ok") ? E_XANH : E_SO, 0);
     lv_label_set_text(r_tag[i], d.tag);
     lv_obj_set_style_text_color(r_tag[i], mau(d.mau), 0);
     // Không có phụ đề thì dòng chính xuống giữa hàng.
