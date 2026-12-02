@@ -105,15 +105,26 @@ static void lam_tron(lv_event_t *e) {
   a->x2 |= 3;  a->y2 |= 3;
 }
 
+// Chống dội (2.8.1): chip cảm ứng thỉnh thoảng trả MỘT lượt "không chạm" (hoặc lỗi I2C) giữa
+// lúc ngón tay vẫn đang đè. LVGL hiểu thành nhả rồi chạm lại → một lần bấm thành hai ("0" ra
+// "00" ở ô mã / bàn phím Wi-Fi). Giờ chỉ coi là nhả khi không thấy chạm liên tục NHA_MS;
+// trong lúc đó giữ điểm cuối.
+static const uint32_t NHA_MS = 70;
 static void doc_cham(lv_indev_t *, lv_indev_data_t *data) {
+  static int16_t x_giu = 0, y_giu = 0;
+  static uint32_t luc_cham = 0;
+  static bool dang_cham = false;
   int16_t x, y;
   if (cam_ung_doc(x, y)) {
-    data->point.x = x;
-    data->point.y = y;
-    data->state = LV_INDEV_STATE_PRESSED;
-  } else {
-    data->state = LV_INDEV_STATE_RELEASED;
+    x_giu = x; y_giu = y;
+    luc_cham = millis();
+    dang_cham = true;
+  } else if (dang_cham && millis() - luc_cham >= NHA_MS) {
+    dang_cham = false;
   }
+  data->point.x = x_giu;
+  data->point.y = y_giu;
+  data->state = dang_cham ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
 }
 
 // 90° hay 270° tuỳ chiều bo nằm trong vỏ; nút "Xoay màn 180°" đổi qua lại.
