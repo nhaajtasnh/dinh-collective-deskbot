@@ -239,6 +239,8 @@ static void mo_don(lv_event_t *) { ma_mo("don-hang", "Đơn hàng", false); }
 static void mo_hoa_don(lv_event_t *) { ma_mo("hoa-don", "Hoá đơn", false); }
 static void mo_kho(lv_event_t *) { ma_mo("kho", "Kho", false); }
 static void mo_he_thong(lv_event_t *) { ma_mo("he-thong", "Hệ thống", false); }
+// Lịch (2.9.0): họp + hạn task/dự án + hội chợ 7 ngày tới, sidebot đọc Notion (app `lich`).
+static void mo_lich(lv_event_t *) { ma_mo("lich", "Lịch", false); }
 
 // ── Chấm "Hệ thống" góc trái thanh trên (2.6.0) ──
 // Viên trắng nhỏ: chấm màu + một câu sidebot tóm tắt ("Hệ thống ổn" / "Matebot: Không phản hồi").
@@ -272,7 +274,7 @@ static void dat_cham_he_thong(const String &mau, const String &chu) {
   lv_obj_remove_flag(p_ht, LV_OBJ_FLAG_HIDDEN);
 }
 static void mo_den(lv_event_t *) { md_mo(); }
-static void sap_co(lv_event_t *e) {
+[[maybe_unused]] static void sap_co(lv_event_t *e) {   // ô app chưa làm: "…: sắp có"
   char b[48];
   snprintf(b, sizeof b, "%s: sắp có", (const char *)lv_event_get_user_data(e));
   toast(b);
@@ -393,7 +395,7 @@ void gd_tao() {
   o_app(0, &app_den_52, "Đèn", mo_den);
   o_app(1, &app_cai_dat_52, "Cài đặt", mo_cd);
   o_app(2, &app_quy_52, "Quỹ", mo_quy);
-  o_app(3, &app_lich_52, "Lịch", sap_co);
+  o_app(3, &app_lich_52, "Lịch", mo_lich);
   o_app(4, &app_don_hang_52, "Đơn hàng", mo_don);
   o_app(5, &app_hoa_don_52, "Hoá đơn", mo_hoa_don);
   o_app(6, &app_thoi_tiet_52, "Thời tiết", bam_cho);
