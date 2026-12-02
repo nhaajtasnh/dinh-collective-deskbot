@@ -21,6 +21,7 @@
 #include "giao_dien.h"
 #include "man_app.h"
 #include "man_den.h"
+#include "chon_wifi.h"
 #include "chup_man.h"
 #include "cap_nhat.h"
 #include "esp_system.h"
@@ -167,10 +168,10 @@ static void man_wifi_mo() {
   term_dong("mac      %s", WiFi.macAddress().c_str());
   term_dong("ssid     %s", cai_dat.wifi_ten.c_str());
   term_ke();
-  d_join = term_dong("[ |  ] join");
+  d_join = -1;
   d_get = -1;
   da_vao = false;
-  term_chan("tap screen to change wi-fi. setup opens if no saved wi-fi works.");
+  term_chan("tap screen to pick another wi-fi.");
   man_wifi = true;
 }
 
@@ -191,7 +192,7 @@ static void man_wifi_chay() {
       term_dong("[ ok ] dhcp     %s", WiFi.localIP().toString().c_str());
       term_dong("[ ok ] rssi     %d dBm", WiFi.RSSI());
       d_get = term_dong("[ %c  ] GET /man-hinh/tien-ve", c);
-      term_chan("waiting for sidebot. tap screen to change wi-fi.");
+      term_chan("waiting for sidebot. tap screen to pick another wi-fi.");
     } else {
       char thanh[21];
       uint32_t han = cai_dat.n_wifi > 1 ? THU_MOI_MANG_MS : 60000;
@@ -234,12 +235,116 @@ static void bat_dau_mang(int i) {
   bat_dau_wifi = millis();
 }
 
+// ── Chọn Wi-Fi trên màn (2.8.0) ───────────────────────────────────────────────
+// Kết quả dò → danh sách cho màn chọn: bỏ mạng ẩn, gộp trùng tên (giữ sóng mạnh nhất), mạng
+// đã lưu lên đầu rồi xếp theo sóng.
+static MangWifi ds_quet[16];
+static int doc_quet(int n) {
+  int k = 0;
+  for (int i = 0; i < n; i++) {
+    String t = WiFi.SSID(i);
+    if (t.isEmpty()) continue;
+    int j = 0;
+    while (j < k && t != ds_quet[j].ten) j++;
+    if (j < k) { if (WiFi.RSSI(i) > ds_quet[j].rssi) ds_quet[j].rssi = WiFi.RSSI(i); continue; }
+    if (k >= 16) continue;
+    MangWifi &m = ds_quet[k++];
+    snprintf(m.ten, sizeof m.ten, "%s", t.c_str());
+    m.rssi = WiFi.RSSI(i);
+    m.mo = WiFi.encryptionType(i) == WIFI_AUTH_OPEN;
+    m.da_luu = false;
+    for (int s = 0; s < cai_dat.n_wifi; s++) if (cai_dat.ds_ten[s] == t) m.da_luu = true;
+  }
+  for (int a = 1; a < k; a++)                                   // xếp chèn: đã lưu trước, sóng mạnh trước
+    for (int b = a; b > 0; b--) {
+      const MangWifi &x = ds_quet[b - 1], &y = ds_quet[b];
+      bool doi = (y.da_luu && !x.da_luu) || (y.da_luu == x.da_luu && y.rssi > x.rssi);
+      if (!doi) break;
+      MangWifi t = ds_quet[b]; ds_quet[b] = ds_quet[b - 1]; ds_quet[b - 1] = t;
+    }
+  WiFi.scanDelete();
+  return k;
+}
+
+static bool cw_quet = false;           // đang dò bất đồng bộ cho màn chọn
+static bool cw_tu_cd = false;          // mở từ Cài đặt (huỷ thì về Cài đặt, không khởi động lại)
+static void cw_bat_dau_quet() {
+  WiFi.scanDelete();
+  WiFi.scanNetworks(true);
+  cw_quet = true;
+}
+static void mo_chon_wifi(const char *ly_do, bool tu_cd) {
+  man_wifi = false;
+  cw_tu_cd = tu_cd;
+  if (!tu_cd || WiFi.status() != WL_CONNECTED) WiFi.disconnect(false);   // đang vào mạng khác thì dò chậm/lỗi
+  cw_mo(ly_do);
+  cw_bat_dau_quet();
+}
+
+// Chuyển sang mạng khác: màn terminal ghi lại rồi khởi động lại (đường vào Wi-Fi lúc mở máy đã
+// chắc chạy, khỏi phải nối lại giữa chừng với kết nối TLS đang giữ).
+static void chuyen_va_khoi_dong(const char *ten) {
+  term_mo("WI-FI", "SWITCH");
+  term_dong("[ ok ] saved    %s", ten);
+  term_dong("[ >> ] restart  join on boot");
+  delay(900);
+  ESP.restart();
+}
+
+static void chon_wifi_chay() {
+  if (!cw_dang_mo()) return;
+  if (cw_quet) {
+    int n = WiFi.scanComplete();
+    if (n != WIFI_SCAN_RUNNING) { cw_quet = false; cw_dat_ds(ds_quet, n < 0 ? -1 : doc_quet(n)); }
+  }
+  char ten[33], mk[65];
+  bool da_luu = false;
+  switch (cw_ket_qua(ten, sizeof ten, mk, sizeof mk, &da_luu)) {
+    case CW_CHON:
+      cw_dong();
+      if (da_luu) { for (int i = 0; i < cai_dat.n_wifi; i++) if (cai_dat.ds_ten[i] == ten) cai_dat_wifi_chon(i); }
+      else cai_dat_wifi_them(ten, mk);
+      chuyen_va_khoi_dong(ten);
+      break;
+    case CW_DO_LAI: if (!cw_quet) cw_bat_dau_quet(); break;
+    case CW_QR: cw_dong(); mo_cai_dat("Đổi Wi-Fi hoặc token."); break;
+    case CW_HUY:
+      cw_dong();
+      if (cw_tu_cd) gd_mo_cd();
+      else ESP.restart();                // lúc mở máy: thử lại các mạng đã lưu từ đầu
+      break;
+    default: break;
+  }
+}
+
+// Lúc mở máy: dò trước (~2 giây) rồi vào mạng đã lưu có sóng mạnh nhất — mang bo từ văn phòng về
+// nhà là tự vào Wi-Fi nhà, không phải chờ thử mạng văn phòng hỏng. Không thấy mạng nào đã lưu
+// thì mở luôn màn chọn Wi-Fi.
 static void vao_wifi() {
   WiFi.mode(WIFI_STA);
   WiFi.setHostname("deskbot");
   WiFi.setAutoReconnect(true);
-  bat_dau_mang(0);
   man_wifi_mo();
+  int dq = term_dong("[ .. ] scan");
+  int n = WiFi.scanNetworks();
+  int k = n > 0 ? doc_quet(n) : 0;
+  if (k && ds_quet[0].da_luu) {
+    for (int i = 0; i < cai_dat.n_wifi; i++)
+      if (cai_dat.ds_ten[i] == ds_quet[0].ten && i) { cai_dat_wifi_chon(i); gui_ds_wifi(); }
+    term_sua(dq, "[ ok ] scan     %d found, best saved %d dBm", k, ds_quet[0].rssi);
+    term_sua(2, "ssid     %s", cai_dat.wifi_ten.c_str());
+    d_join = term_dong("[ |  ] join");
+    bat_dau_mang(0);
+  } else if (k) {
+    term_sua(dq, "[fail] scan     %d found, none saved", k);
+    mo_chon_wifi("no saved wi-fi nearby. tap one to join:", false);
+    cw_dat_ds(ds_quet, k);
+    cw_quet = false;
+  } else {
+    term_sua(dq, "[fail] scan     nothing found, trying saved list");
+    d_join = term_dong("[ |  ] join");
+    bat_dau_mang(0);
+  }
 }
 
 // Gọi trong loop khi chưa từng vào được: hết giờ mạng này thì chuyển mạng đã lưu kế tiếp.
@@ -478,8 +583,10 @@ void loop() {
   }
 
   // Không vào được Wi-Fi sau 60 s → mở chế độ cài đặt (vẫn giữ Wi-Fi cũ đã lưu).
-  if (WiFi.status() != WL_CONNECTED && bat_dau_wifi && phien_cu.isEmpty() && thu_mang_khac()) {
-    mo_cai_dat("Không vào được Wi-Fi đã lưu.");
+  chon_wifi_chay();
+  if (!cw_dang_mo() && WiFi.status() != WL_CONNECTED && bat_dau_wifi && phien_cu.isEmpty() && thu_mang_khac()) {
+    bat_dau_wifi = 0;
+    mo_chon_wifi("saved wi-fi not reachable. tap one to join:", false);
     return;
   }
   // Vào được bằng mạng dự phòng: lần sau thử nó trước.
@@ -567,7 +674,7 @@ void loop() {
     lan_wifi = millis();
     gd_dat_wifi(WiFi.RSSI(), WiFi.status() == WL_CONNECTED);
   }
-  if (man_wifi && term_da_cham()) { man_wifi = false; mo_cai_dat("Đổi Wi-Fi hoặc token."); return; }
+  if (man_wifi && term_da_cham()) { mo_chon_wifi("tap a network. * = saved", false); return; }
 
   switch (gd_su_kien()) {
     case SK_DOI_TIENG:
@@ -591,14 +698,12 @@ void loop() {
     case SK_MAN_CHO:
       if (co_gio()) { mc_ve_gio(true); mc_mo(); }
       break;
-    case SK_CAI_LAI_WIFI:
-      mo_cai_dat("Đổi Wi-Fi hoặc token.");
+    case SK_CAI_LAI_WIFI:                 // Cài đặt › Wi-Fi › "Thêm Wi-Fi khác…"
+      mo_chon_wifi("tap a network. * = saved", true);
       break;
     case SK_CHON_WIFI:                    // Cài đặt › Wi-Fi › chạm mạng đã lưu: chọn rồi khởi động lại
       cai_dat_wifi_chon(gd_wifi_so());
-      gd_bao_cap_nhat("Đang chuyển Wi-Fi…", ("\"" + cai_dat.wifi_ten + "\"\n\ndeskbot khởi động lại để vào mạng này.").c_str());
-      delay(800);
-      ESP.restart();
+      chuyen_va_khoi_dong(cai_dat.wifi_ten.c_str());
       break;
     case SK_XOA_WIFI:
       cai_dat_wifi_xoa(gd_wifi_so());

@@ -5,6 +5,7 @@
 #include "man_cho.h"
 #include "man_app.h"
 #include "man_den.h"
+#include "chon_wifi.h"
 #include <lvgl.h>
 
 LV_FONT_DECLARE(font_vn_14);
@@ -522,13 +523,13 @@ void gd_tao() {
   lv_obj_set_style_bg_color(wf_them, lv_color_hex(0xEEEEEC), LV_STATE_PRESSED);
   lv_obj_add_event_cb(wf_them, them_wifi, LV_EVENT_CLICKED, nullptr);
   khoi(wf_them, 16, 0, 432, 1, E_KE, 0);
-  lv_label_set_text(nhan(wf_them, &font_vn_16, C_XANH, 16, (HH - 20) / 2), "Thêm Wi-Fi khác…");
+  lv_label_set_text(nhan(wf_them, &font_vn_16, C_XANH, 16, (HH - 20) / 2), "Dò và thêm Wi-Fi khác…");
   lv_obj_t *wf_goi_y = nhan(bang_wifi, &font_vn_11, E_MO, 16, 0, 448);
   cho_xuong_dong(wf_goi_y);
   lv_obj_set_y(wf_goi_y, 0);
   lv_obj_set_user_data(bang_wifi, wf_goi_y);
-  lv_label_set_text(wf_goi_y, "Chạm mạng khác để chuyển (deskbot khởi động lại). Lúc mở máy không vào được "
-                              "mạng chính thì tự thử lần lượt các mạng đã lưu.");
+  lv_label_set_text(wf_goi_y, "Chạm mạng khác để chuyển (deskbot khởi động lại). Lúc mở máy bo tự dò và vào "
+                              "mạng đã lưu có sóng mạnh nhất, mang bo về nhà là tự vào Wi-Fi nhà.");
   lv_obj_add_flag(bang_wifi, LV_OBJ_FLAG_HIDDEN);
 
   // ── Màn chờ Wi-Fi ────────────────────────────────────────────────────────
@@ -608,7 +609,8 @@ static void dem_tong(void *o, int32_t v) {
 
 void gd_cap_nhat(const TrangThai &tt, int moi_idx) {
   lv_obj_t *dang = lv_screen_active();
-  if (dang != man_chinh && dang != man_cd && !mc_dang_mo() && !ma_dang_mo()) lv_screen_load(man_chinh);   // màn chờ/Cài đặt/app: ở yên
+  if (dang != man_chinh && dang != man_cd && !mc_dang_mo() && !ma_dang_mo() && !md_dang_mo() && !cw_dang_mo())
+    lv_screen_load(man_chinh);   // 2.8.0: thêm app Đèn + màn chọn Wi-Fi (trước đó Đèn bị kéo về sau ~4 giây)   // màn chờ/Cài đặt/app: ở yên
   lv_label_set_text(l_gio, tt.bay_gio.c_str());
   dat_cham_he_thong(tt.ht_mau, tt.ht_chu);
   lv_label_set_text(l_tong, tien(tt.tong_hom_nay).c_str());
