@@ -109,12 +109,15 @@ static const char *PHIM[3][48] = {
    ";",":","'","\"",",","<",">","/","?","\n","abc","~","`","!","?","-","_","@","del","\n",
    "abc","space",".","join",""},
 };
-#define R(n) ((lv_buttonmatrix_ctrl_t)(n))    // độ rộng tương đối (1–15)
+// Độ rộng tương đối (1–15) + KHÔNG lặp phím khi giữ lâu (mặc định LVGL giữ > 0,4 s là lặp
+// mỗi 0,1 s — chạm hơi lâu ra "00"); riêng "del" vẫn giữ để xoá liền.
+#define R(n) ((lv_buttonmatrix_ctrl_t)((n) | LV_BUTTONMATRIX_CTRL_NO_REPEAT))
+#define RX(n) ((lv_buttonmatrix_ctrl_t)(n))
 static const lv_buttonmatrix_ctrl_t RONG_PHIM[] = {
   R(4),R(4),R(4),R(4),R(4),R(4),R(4),R(4),R(4),R(4),
   R(4),R(4),R(4),R(4),R(4),R(4),R(4),R(4),R(4),R(4),
   R(4),R(4),R(4),R(4),R(4),R(4),R(4),R(4),R(4),
-  R(6),R(4),R(4),R(4),R(4),R(4),R(4),R(4),R(6),
+  R(6),R(4),R(4),R(4),R(4),R(4),R(4),R(4),RX(6),
   R(5),R(12),R(3),R(6),
 };
 

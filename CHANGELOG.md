@@ -14,6 +14,7 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 - **Bộ icon thời tiết đúng Widgy**: cần ảnh chụp màn Widgy gốc nếu muốn khớp từng icon.
 
 ### Chờ kiểm trên máy thật
+- 2.8.1: bấm một số ở ô mã (Quỹ / chi tiết khoản) và bàn phím mật khẩu Wi-Fi chỉ ra MỘT ký tự; giữ phím "del" vẫn xoá liền; vuốt cuộn danh sách vẫn mượt.
 - 2.8.0: app Đèn mở đứng yên (không tự về màn chính sau ~4 giây); mang bo về nhà cắm điện là tự vào Wi-Fi nhà (đã lưu); mạng mới: chạm màn vào Wi-Fi → chọn mạng → gõ mật khẩu bằng bàn phím trên màn, không cần QR.
 - 2.7.1: bo chạy vài ngày không còn "lần trước bo vừa treo (watchdog …)" ở Cài đặt › Hệ thống. Nếu vẫn có, dòng đó giờ kèm `bt …` (backtrace) — gửi Claude để giải mã bằng `firmware.elf` của Release 2.7.1.
 - 2.7.0: màn chi tiết khoản kiểu mới (một nền, 2/3 | 1/3) đọc dễ chưa, nội dung CK dài có đủ 3 dòng; thẻ tiền về xếp đúng theo giờ giao dịch kể cả sau khi sidebot deploy lại; tiêu đề "Tiền về hôm nay" cách số tổng vừa chưa.
@@ -31,6 +32,10 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 - Bấm "Huỷ, giữ Wi-Fi cũ" ở màn cài Wi-Fi = khởi động lại có chủ ý (tắt Wi-Fi riêng deskbot-XXXX).
 - Task mạng chạy CPU1. Watchdog của Arduino-ESP32 3.x/4.x canh IDLE CẢ HAI lõi (ghi chú cũ "chỉ IDLE0" sai); từ 2.7.1 bo tự bỏ IDLE1 khỏi watchdog lúc khởi động vì `Stream::timedRead()` (HTTPClient đọc header/chunk) quay bận không nhường CPU tới hết timeout — thay bằng `tien_ve_nhip()`: task tiền về đứng > 2 phút thì loop() khởi động lại bo; bộ đệm VÀ mọi cấp phát của LVGL nằm PSRAM (`src/lv_bo_nho.c`, từ 2.1.1) — Mbed TLS cần RAM trong; thêm màn LVGL bằng malloc thường từng làm bo mất kết nối (2.1.0).
 - App Quỹ/Đơn hàng/Hoá đơn hỏi `/man-hinh/app/<ten>` bằng CHÍNH task + kết nối TLS của tiền về (không mở phiên TLS thứ hai); dữ liệu app là mảng char trong PSRAM, JsonDocument cấp phát PSRAM. Mã PIN Quỹ chỉ kiểm ở sidebot (repo công khai), bo không lưu mã vào flash: chỉ giữ trong RAM 2 phút kể từ lần dùng cuối (2.4.0).
+
+## [2.8.1] — 03/12/2026
+
+- **Sửa bấm một lần ra hai ký tự** (Nhật Ánh 03/12: "ấn nút 0 thì thành 00, 55"). Chip cảm ứng thỉnh thoảng trả một lượt "không chạm" giữa lúc ngón tay vẫn đè → LVGL hiểu là nhả rồi chạm lại. `doc_cham` (src/main.cpp) giờ chỉ coi là nhả khi không thấy chạm liên tục 70 ms. Bàn phím Wi-Fi tắt lặp phím khi giữ lâu (trừ "del").
 
 ## [2.8.0] — 02/12/2026
 
