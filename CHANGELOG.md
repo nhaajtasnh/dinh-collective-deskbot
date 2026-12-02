@@ -14,6 +14,7 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 - **Bộ icon thời tiết đúng Widgy**: cần ảnh chụp màn Widgy gốc nếu muốn khớp từng icon.
 
 ### Chờ kiểm trên máy thật
+- 2.8.0: app Đèn mở đứng yên (không tự về màn chính sau ~4 giây); mang bo về nhà cắm điện là tự vào Wi-Fi nhà (đã lưu); mạng mới: chạm màn vào Wi-Fi → chọn mạng → gõ mật khẩu bằng bàn phím trên màn, không cần QR.
 - 2.7.1: bo chạy vài ngày không còn "lần trước bo vừa treo (watchdog …)" ở Cài đặt › Hệ thống. Nếu vẫn có, dòng đó giờ kèm `bt …` (backtrace) — gửi Claude để giải mã bằng `firmware.elf` của Release 2.7.1.
 - 2.7.0: màn chi tiết khoản kiểu mới (một nền, 2/3 | 1/3) đọc dễ chưa, nội dung CK dài có đủ 3 dòng; thẻ tiền về xếp đúng theo giờ giao dịch kể cả sau khi sidebot deploy lại; tiêu đề "Tiền về hôm nay" cách số tổng vừa chưa.
 - 2.6.0: chấm "Hệ thống ổn" góc trái thanh trên (cần sidebot #320 deploy trước; sidebot cũ thì chấm ẩn); chạm chấm mở app Hệ thống, 4 ô + PR khớp GitHub. Cần env `GITHUB_TOKEN` trên sidebot cho phần PR/CI/deploy web.
@@ -30,6 +31,13 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 - Bấm "Huỷ, giữ Wi-Fi cũ" ở màn cài Wi-Fi = khởi động lại có chủ ý (tắt Wi-Fi riêng deskbot-XXXX).
 - Task mạng chạy CPU1. Watchdog của Arduino-ESP32 3.x/4.x canh IDLE CẢ HAI lõi (ghi chú cũ "chỉ IDLE0" sai); từ 2.7.1 bo tự bỏ IDLE1 khỏi watchdog lúc khởi động vì `Stream::timedRead()` (HTTPClient đọc header/chunk) quay bận không nhường CPU tới hết timeout — thay bằng `tien_ve_nhip()`: task tiền về đứng > 2 phút thì loop() khởi động lại bo; bộ đệm VÀ mọi cấp phát của LVGL nằm PSRAM (`src/lv_bo_nho.c`, từ 2.1.1) — Mbed TLS cần RAM trong; thêm màn LVGL bằng malloc thường từng làm bo mất kết nối (2.1.0).
 - App Quỹ/Đơn hàng/Hoá đơn hỏi `/man-hinh/app/<ten>` bằng CHÍNH task + kết nối TLS của tiền về (không mở phiên TLS thứ hai); dữ liệu app là mảng char trong PSRAM, JsonDocument cấp phát PSRAM. Mã PIN Quỹ chỉ kiểm ở sidebot (repo công khai), bo không lưu mã vào flash: chỉ giữ trong RAM 2 phút kể từ lần dùng cuối (2.4.0).
+
+## [2.8.0] — 02/12/2026
+
+- **Sửa app Đèn tự về màn chính sau ~4 giây**: mỗi lần có số tiền về mới (4 giây/lần), `gd_cap_nhat` kéo màn về màn chính nếu không phải màn chính/Cài đặt/màn chờ/app danh sách — quên app Đèn (2.2.0–2.7.1). Giờ bỏ qua cả app Đèn và màn chọn Wi-Fi.
+- **Chọn Wi-Fi ngay trên màn, kiểu terminal** (`src/chon_wifi.cpp`): dò mạng xung quanh, mạng đã lưu có dấu `*` và lên đầu; chạm mạng đã lưu là vào luôn, mạng mới thì gõ mật khẩu bằng bàn phím đen/trắng trên màn (≥ 8 ký tự), lưu vào danh sách rồi khởi động lại. Mở từ: chạm màn vào Wi-Fi, Cài đặt › Wi-Fi › "Dò và thêm Wi-Fi khác…", hoặc tự mở khi không vào được mạng nào. Nút `[ qr setup ]` vẫn mở trang 192.168.4.1 (đổi token / server).
+- **Lúc mở máy dò trước rồi vào mạng đã lưu có sóng mạnh nhất** (văn phòng ↔ nhà không phải chờ 25 giây thử mạng kia); không thấy mạng đã lưu nào thì mở màn chọn Wi-Fi. Màn "Đang chuyển Wi-Fi" giờ cũng là terminal.
+- Ảnh xem trước: project files `man-hinh-tien-ve/deskbot-2.8.0-chon-wifi.png`, repo `xem-truoc/chon-wifi*.png`.
 
 ## [2.7.1] — 02/12/2026
 
