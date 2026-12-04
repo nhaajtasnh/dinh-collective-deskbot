@@ -32,13 +32,16 @@ void tien_ve_dong_ket_noi() {   // gọi khi ĐANG giữ tls_khoa (vd. trước 
   tls.stop();
 }
 
+static void chep(char *dst, size_t n, const char *src);
+
 static int hoi(TrangThai &tt) {
   if (WiFi.status() != WL_CONNECTED) return -1;
   if (!tls_san) { tls.useBuiltinCACertBundle(); tls_san = true; }
   http.setTimeout(8000);
   http.setReuse(true);
   // ?ra=1: kèm cả khoản tiền ra (2.3.0, sidebot 01/12). Sidebot cũ bỏ qua tham số → chỉ tiền vào.
-  if (!http.begin(tls, cai_dat.server + "/man-hinh/tien-ve?ra=1")) return -2;
+  // &quay=: màn QR tại quầy (3.0.0) — quầy chọn ở Cài đặt › Quầy (id chỉ có chữ/số/gạch).
+  if (!http.begin(tls, cai_dat.server + "/man-hinh/tien-ve?ra=1&quay=" + cai_dat.quay)) return -2;
   http.addHeader("X-Man-Hinh-Token", cai_dat.token);
   int code = http.GET();
   if (code != 200) {
@@ -77,6 +80,31 @@ static int hoi(TrangThai &tt) {
     d.quy = g["quy"] | "";
     d.gio = g["gio"] | "";
     d.noi_bo = g["noi_bo"] | false;
+  }
+  tt.co_quay = doc["quay"].is<JsonObject>();
+  tt.n_quay = 0;
+  if (tt.co_quay) {
+    chep(tt.quay_id, sizeof tt.quay_id, doc["quay"]["id"] | "");
+    chep(tt.quay_ten, sizeof tt.quay_ten, doc["quay"]["ten"] | "");
+    for (JsonObject q : doc["quay"]["ds"].as<JsonArray>()) {
+      if (tt.n_quay >= 6) break;
+      chep(tt.quay_ds[tt.n_quay].id, sizeof tt.quay_ds[0].id, q["id"] | "");
+      chep(tt.quay_ds[tt.n_quay].ten, sizeof tt.quay_ds[0].ten, q["ten"] | "");
+      tt.n_quay++;
+    }
+  }
+  memset(&tt.qr, 0, sizeof tt.qr);
+  if (doc["qr"].is<JsonObject>()) {
+    JsonObject q = doc["qr"];
+    chep(tt.qr.ma, sizeof tt.qr.ma, q["ma"] | "");
+    tt.qr.tong = q["tong"] | (int64_t)0;
+    chep(tt.qr.payload, sizeof tt.qr.payload, q["payload"] | "");
+    chep(tt.qr.tk, sizeof tt.qr.tk, q["tk"] | "");
+    chep(tt.qr.chu_tk, sizeof tt.qr.chu_tk, q["chu_tk"] | "");
+    chep(tt.qr.trang_thai, sizeof tt.qr.trang_thai, q["trang_thai"] | "");
+    tt.qr.logo = q["logo"] | false;
+    tt.qr.tien_mat = q["tien_mat"] | false;
+    tt.qr.con_giay = q["con_giay"] | 0;
   }
   return 0;
 }

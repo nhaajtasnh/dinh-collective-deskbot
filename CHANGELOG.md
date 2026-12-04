@@ -13,17 +13,8 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 - **Bộ icon thời tiết đúng Widgy**: cần ảnh chụp màn Widgy gốc nếu muốn khớp từng icon.
 
 ### Chờ kiểm trên máy thật
-- 2.9.0: app Lịch mở được (cần sidebot có app `lich` — deploy sidebot trước), đủ họp / task / hạn dự án / hội chợ khớp Notion; dòng "Chưa đọc được: …" cuối danh sách nghĩa là bảng đó chưa share cho integration của sidebot.
-- 2.8.1: bấm một số ở ô mã (Quỹ / chi tiết khoản) và bàn phím mật khẩu Wi-Fi chỉ ra MỘT ký tự; giữ phím "del" vẫn xoá liền; vuốt cuộn danh sách vẫn mượt.
-- 2.8.0: app Đèn mở đứng yên (không tự về màn chính sau ~4 giây); mang bo về nhà cắm điện là tự vào Wi-Fi nhà (đã lưu); mạng mới: chạm màn vào Wi-Fi → chọn mạng → gõ mật khẩu bằng bàn phím trên màn, không cần QR.
-- 2.7.1: bo chạy vài ngày không còn "lần trước bo vừa treo (watchdog …)" ở Cài đặt › Hệ thống. Nếu vẫn có, dòng đó giờ kèm `bt …` (backtrace) — gửi Claude để giải mã bằng `firmware.elf` của Release 2.7.1.
-- 2.7.0: màn chi tiết khoản kiểu mới (một nền, 2/3 | 1/3) đọc dễ chưa, nội dung CK dài có đủ 3 dòng; thẻ tiền về xếp đúng theo giờ giao dịch kể cả sau khi sidebot deploy lại; tiêu đề "Tiền về hôm nay" cách số tổng vừa chưa.
-- 2.6.0: chấm "Hệ thống ổn" góc trái thanh trên (cần sidebot #320 deploy trước; sidebot cũ thì chấm ẩn); chạm chấm mở app Hệ thống, 4 ô + PR khớp GitHub. Cần env `GITHUB_TOKEN` trên sidebot cho phần PR/CI/deploy web.
-- 2.5.0: màn Đèn hiện đủ 6 đèn; đặt tên + xếp 4 phòng ở deskbot.local/den (nút Nháy đúng đèn); chạm ô bật/tắt, giữ lâu mở màn chỉnh, "Tắt hết/Bật hết" từng phòng.
-- 2.4.0: chạm một dòng trên thẻ tiền về → nhập mã (như Quỹ) → màn chi tiết khớp dòng sổ Notion; chạm khoản khác trong 2 phút không phải nhập lại mã; khoản vừa về hiện "Chưa ghi sổ" rồi tự đổi khi bot ghi xong. Dòng bị chạm nhầm khi cuộn/bấm app không?
-- 2.3.0: khoản chi thật (chuyển khoản đi từ MB/TCB) hiện "−…đ" đỏ gạch trên thẻ, kêu tiếng "tòng" đi xuống (khác ting) — nghe có dễ phân biệt / có khó chịu không; dòng "đã chi …" dưới tổng; chuyển quỹ nội bộ đi ra vẫn xám, không kêu. Cần sidebot có `?ra=1` (deploy trước).
-- 2.2.0 (đèn: người dùng xác nhận bo tìm được đèn 01/12). Cài đặt › Wi-Fi: thêm mạng qua "Thêm Wi-Fi khác…", chuyển mạng bằng một chạm; tắt mạng chính thì lúc mở máy tự vào mạng dự phòng.
-- 2.0.4: nền xám nhạt + tổng đếm lên khi có tiền về đã đủ nổi chưa; icon HomeKit trên màn thật.
+- 3.0.0 (cần sidebot #335 + matebot #424 deploy trước): lập một đơn chuyển khoản ở /quay hoặc `/order` (Studio) → deskbot bật màn QR trong ~4 giây; quét bằng app ngân hàng ra đúng tài khoản / số tiền / nội dung = mã đơn; tiền về → "Đã nhận tiền" + ting, 6 giây sau về màn chính. Đơn quỹ Như: QR không logo, ghi tên Như; Như bấm xác nhận → "Đã nhận". Đơn tiền mặt: số tiền to. Huỷ đơn → màn tự tắt (≤ 20 giây nếu huỷ trên Discord). Nút "Đóng" tắt hẳn đơn đó. Cài đặt › Quầy: ngày hội chợ thấy tên hội chợ, chọn nó thì đơn Studio không hiện; hết ngày tự về Studio. Cài đặt cuộn được tới "Hệ thống".
+- Đã kiểm xong (Nhật Ánh 04/12/2026): toàn bộ mục 2.0.4 → 2.9.0 (app Lịch, bấm số một ký tự, app Đèn đứng yên, không còn báo watchdog, thẻ tiền ra, chấm Hệ thống, đèn theo phòng, Wi-Fi…).
 
 ### Ghi chú kỹ thuật (đừng đổi)
 - Đèn Yeelight chỉ điều khiển được khi deskbot và đèn CÙNG mạng LAN (SSDP multicast + TCP 55443); khác Wi-Fi thì phải chuyển deskbot (Cài đặt › Wi-Fi). Đèn giới hạn ~60 lệnh/phút: thanh sáng gửi ≤ 2,5 lệnh/giây.
@@ -32,6 +23,14 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 - Bấm "Huỷ, giữ Wi-Fi cũ" ở màn cài Wi-Fi = khởi động lại có chủ ý (tắt Wi-Fi riêng deskbot-XXXX).
 - Task mạng chạy CPU1. Watchdog của Arduino-ESP32 3.x/4.x canh IDLE CẢ HAI lõi (ghi chú cũ "chỉ IDLE0" sai); từ 2.7.1 bo tự bỏ IDLE1 khỏi watchdog lúc khởi động vì `Stream::timedRead()` (HTTPClient đọc header/chunk) quay bận không nhường CPU tới hết timeout — thay bằng `tien_ve_nhip()`: task tiền về đứng > 2 phút thì loop() khởi động lại bo; bộ đệm VÀ mọi cấp phát của LVGL nằm PSRAM (`src/lv_bo_nho.c`, từ 2.1.1) — Mbed TLS cần RAM trong; thêm màn LVGL bằng malloc thường từng làm bo mất kết nối (2.1.0).
 - App Quỹ/Đơn hàng/Hoá đơn hỏi `/man-hinh/app/<ten>` bằng CHÍNH task + kết nối TLS của tiền về (không mở phiên TLS thứ hai); dữ liệu app là mảng char trong PSRAM, JsonDocument cấp phát PSRAM. Mã PIN Quỹ chỉ kiểm ở sidebot (repo công khai), bo không lưu mã vào flash: chỉ giữ trong RAM 2 phút kể từ lần dùng cuối (2.4.0).
+
+## [3.0.0] — 04/12/2026
+
+- **Màn QR thanh toán tại quầy** (Nhật Ánh 04/12: *"build tính năng làm màn hình phụ hiện QR khi khách mua hàng tại quầy"*, mang deskbot ra cả hội chợ). Lập đơn ở /quay hoặc `/order` → deskbot tự bật màn quay về phía khách (`src/man_qr.cpp`): QR VietQR bo tự vẽ từ payload sidebot gửi (mức sửa lỗi H, logo 庭 giữa mã khi là TK công ty — cùng logo QR trên Discord, `src/logo_qr.c` sinh bằng `scripts/logo_qr.py`) + số tiền + mã đơn + tài khoản nhận; đơn tiền mặt chỉ hiện số tiền thật to; tiền về → ✓ xanh "Đã nhận tiền" 6 giây. Đếm ngược 15 phút rồi tự tắt, nút "Đóng". Cùng QR với Discord / trang quầy — khách quét chỗ nào cũng một đơn.
+- **Cài đặt › Quầy**: Studio hoặc hội chợ đang mở (danh sách do sidebot gửi trong `/man-hinh/tien-ve?quay=`), lưu NVS khoá `quay`. Nhóm Cài đặt 7 hàng nên cuộn dọc; Xoay màn hình xuống dưới Wi-Fi.
+- Màn QR mở thì app đang mở (Quỹ, Đèn…) đóng trước — app tự đóng sau 2 phút không chạm sẽ kéo màn chính đè mất QR. Đang ở màn chọn Wi-Fi thì không chen ngang. Màn chính không kéo màn QR về (`gd_cap_nhat`).
+- Ting khi "đã nhận" chỉ kêu nếu tiền chưa kêu trong 10 giây (đơn MB Casso kêu cùng lượt; quỹ Như / tiền mặt thì chưa).
+- Bản 3.0 vì `FW_SO` giữ 3 chữ số (2.10.0 sẽ thành 2100).
 
 ## [2.9.0] — 03/12/2026
 

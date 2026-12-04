@@ -6,6 +6,7 @@
 #include "man_app.h"
 #include "man_den.h"
 #include "chon_wifi.h"
+#include "man_qr.h"
 #include <lvgl.h>
 
 LV_FONT_DECLARE(font_vn_14);
@@ -233,6 +234,14 @@ static void xoa_wifi(lv_event_t *e) {
 }
 static void them_wifi(lv_event_t *) { su_kien = SK_CAI_LAI_WIFI; }
 int gd_wifi_so() { return wifi_so; }
+
+// ── Cài đặt › Quầy (3.0.0): deskbot hiện QR thanh toán của đơn lập ở quầy nào ──
+static lv_obj_t *bang_quay, *q_nhom, *q_hang[6], *q_ten[6], *q_phai[6], *q_goi_y, *l_quay_cd;
+static int quay_so = 0;
+static void mo_quay(lv_event_t *) { lv_obj_remove_flag(bang_quay, LV_OBJ_FLAG_HIDDEN); }
+static void dong_quay(lv_event_t *) { lv_obj_add_flag(bang_quay, LV_OBJ_FLAG_HIDDEN); }
+static void chon_quay(lv_event_t *e) { quay_so = (intptr_t)lv_event_get_user_data(e); su_kien = SK_CHON_QUAY; }
+int gd_quay_so() { return quay_so; }
 static void ve_chinh(lv_event_t *) { lv_screen_load(man_chinh); }
 static void mo_quy(lv_event_t *) { ma_mo("quy", "Quỹ", true); }
 static void mo_don(lv_event_t *) { ma_mo("don-hang", "Đơn hàng", false); }
@@ -448,8 +457,12 @@ void gd_tao() {
   lv_obj_add_event_cb(cd_ve, ve_chinh, LV_EVENT_CLICKED, nullptr);
   lv_obj_t *cd_td = nhan(man_cd, &font_td_26b, E_SO, 16, 30);
   lv_label_set_text(cd_td, "Cài đặt");
+  // 7 hàng (3.0.0 thêm Quầy) > 6 hàng vừa màn: nhóm cuộn dọc, hàng cuối lấp ló báo còn nữa.
   lv_obj_t *nhom = khoi(man_cd, 16, 70, 448, 6 * HH, lv_color_white(), 14);
   lv_obj_set_style_clip_corner(nhom, true, 0);
+  lv_obj_add_flag(nhom, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_set_scroll_dir(nhom, LV_DIR_VER);
+  lv_obj_set_scrollbar_mode(nhom, LV_SCROLLBAR_MODE_OFF);
   hang_cd(nhom, 0, &app_cai_dat_30, "Độ sáng", nullptr, nullptr);
   tr_sang = lv_slider_create(nhom);
   lv_obj_set_size(tr_sang, 150, 6);
@@ -468,14 +481,16 @@ void gd_tao() {
   kieu_truot(tr_am);
   lv_obj_add_event_cb(tr_am, keo_am, LV_EVENT_VALUE_CHANGED, nullptr);
   lv_obj_add_event_cb(tr_am, keo_am, LV_EVENT_RELEASED, nullptr);
-  lv_obj_t *l_xoay;
-  hang_cd(nhom, 2, &app_don_hang_30, "Xoay màn hình", bam_xoay, &l_xoay);
-  lv_label_set_text(l_xoay, "Lật 180°  ›");
+  hang_cd(nhom, 2, &app_don_hang_30, "Quầy", mo_quay, &l_quay_cd);
+  lv_label_set_text(l_quay_cd, "Studio  ›");
   hang_cd(nhom, 3, &app_thoi_tiet_30, "Wi-Fi", mo_wifi, &l_wifi_cd);
-  hang_cd(nhom, 4, &app_cai_dat_30, "Cập nhật", bam_cap_nhat, &l_cn_cd);
+  lv_obj_t *l_xoay;
+  hang_cd(nhom, 4, &app_cai_dat_30, "Xoay màn hình", bam_xoay, &l_xoay);
+  lv_label_set_text(l_xoay, "Lật 180°  ›");
+  hang_cd(nhom, 5, &app_cai_dat_30, "Cập nhật", bam_cap_nhat, &l_cn_cd);
   lv_label_set_text(l_cn_cd, "Kiểm tra  ›");
   lv_obj_t *l_ht;
-  hang_cd(nhom, 5, &app_he_thong_30, "Hệ thống", mo_tt, &l_ht);
+  hang_cd(nhom, 6, &app_he_thong_30, "Hệ thống", mo_tt, &l_ht);
   lv_label_set_text(l_ht, "v" PHIEN_BAN "  ›");
 
   // ── Hệ thống (trong Cài đặt): thông tin máy, phủ lên Cài đặt ──
@@ -533,6 +548,39 @@ void gd_tao() {
   lv_label_set_text(wf_goi_y, "Chạm mạng khác để chuyển (deskbot khởi động lại). Lúc mở máy bo tự dò và vào "
                               "mạng đã lưu có sóng mạnh nhất, mang bo về nhà là tự vào Wi-Fi nhà.");
   lv_obj_add_flag(bang_wifi, LV_OBJ_FLAG_HIDDEN);
+
+  // ── Cài đặt › Quầy: phủ lên Cài đặt như Wi-Fi. Danh sách do sidebot gửi (Studio + hội chợ mở hôm nay) ──
+  bang_quay = khoi(man_cd, 0, 0, 480, 320, E_NEN, 0);
+  lv_obj_add_flag(bang_quay, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_t *q_ve = nhan(bang_quay, &font_vn_14, C_XANH, 16, 10);
+  lv_label_set_text(q_ve, "‹ Cài đặt");
+  lv_obj_add_flag(q_ve, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_ext_click_area(q_ve, 10);
+  lv_obj_add_event_cb(q_ve, dong_quay, LV_EVENT_CLICKED, nullptr);
+  lv_label_set_text(nhan(bang_quay, &font_td_26b, E_SO, 16, 30), "Quầy");
+  q_nhom = khoi(bang_quay, 16, 70, 448, HH, lv_color_white(), 14);
+  lv_obj_set_style_clip_corner(q_nhom, true, 0);
+  for (int i = 0; i < 6; i++) {
+    lv_obj_t *h = khoi(q_nhom, 0, i * HH, 448, HH, lv_color_white(), 0);
+    lv_obj_add_flag(h, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_style_bg_color(h, lv_color_hex(0xEEEEEC), LV_STATE_PRESSED);
+    lv_obj_add_event_cb(h, chon_quay, LV_EVENT_CLICKED, (void *)(intptr_t)i);
+    if (i) khoi(h, 16, 0, 432, 1, E_KE, 0);
+    q_hang[i] = h;
+    q_ten[i] = nhan(h, &font_vn_16, E_SO, 16, (HH - 20) / 2, 300);
+    q_phai[i] = nhan(h, &font_vn_14, E_MO, 320, (HH - 18) / 2 + 1, 112);
+    lv_obj_set_style_text_align(q_phai[i], LV_TEXT_ALIGN_RIGHT, 0);
+    if (i) lv_obj_add_flag(h, LV_OBJ_FLAG_HIDDEN);
+  }
+  lv_label_set_text(q_ten[0], "Studio");
+  lv_label_set_text(q_phai[0], "Đang dùng");
+  lv_obj_set_style_text_color(q_phai[0], E_XANH, 0);
+  q_goi_y = nhan(bang_quay, &font_vn_11, E_MO, 16, 70 + HH + 10, 448);
+  cho_xuong_dong(q_goi_y);
+  lv_label_set_text(q_goi_y, "deskbot tự hiện QR thanh toán phía khách khi có đơn lập ở quầy này (trang quầy "
+                             "hoặc /order trên Discord). Hội chợ chỉ hiện trong những ngày đang diễn ra, hết "
+                             "ngày thì bo tự về Studio.");
+  lv_obj_add_flag(bang_quay, LV_OBJ_FLAG_HIDDEN);
 
   // ── Màn chờ Wi-Fi ────────────────────────────────────────────────────────
   man_cho = man_moi();
@@ -611,7 +659,7 @@ static void dem_tong(void *o, int32_t v) {
 
 void gd_cap_nhat(const TrangThai &tt, int moi_idx) {
   lv_obj_t *dang = lv_screen_active();
-  if (dang != man_chinh && dang != man_cd && !mc_dang_mo() && !ma_dang_mo() && !md_dang_mo() && !cw_dang_mo())
+  if (dang != man_chinh && dang != man_cd && !mc_dang_mo() && !ma_dang_mo() && !md_dang_mo() && !cw_dang_mo() && !mq_dang_mo())
     lv_screen_load(man_chinh);   // 2.8.0: thêm app Đèn + màn chọn Wi-Fi (trước đó Đèn bị kéo về sau ~4 giây)   // màn chờ/Cài đặt/app: ở yên
   lv_label_set_text(l_gio, tt.bay_gio.c_str());
   dat_cham_he_thong(tt.ht_mau, tt.ht_chu);
@@ -739,6 +787,24 @@ void gd_dat_ds_wifi(const String *ten, int n) {
   int cao = (n >= 4 ? 4 : n + 1) * HH;
   lv_obj_set_height(wf_nhom, cao);
   lv_obj_set_y((lv_obj_t *)lv_obj_get_user_data(bang_wifi), 70 + cao + 10);
+}
+
+void gd_dat_quay(const TrangThai &tt) {
+  if (!tt.co_quay) return;
+  char b[64];
+  snprintf(b, sizeof b, "%s  ›", tt.quay_ten);
+  lv_label_set_text(l_quay_cd, b);
+  int n = tt.n_quay < 1 ? 1 : tt.n_quay;
+  for (int i = 0; i < 6; i++) {
+    if (i >= tt.n_quay) { if (i) lv_obj_add_flag(q_hang[i], LV_OBJ_FLAG_HIDDEN); continue; }
+    lv_obj_remove_flag(q_hang[i], LV_OBJ_FLAG_HIDDEN);
+    lv_label_set_text(q_ten[i], tt.quay_ds[i].ten);
+    bool dang = !strcmp(tt.quay_ds[i].id, tt.quay_id);
+    lv_label_set_text(q_phai[i], dang ? "Đang dùng" : "Chọn  ›");
+    lv_obj_set_style_text_color(q_phai[i], dang ? E_XANH : E_MO, 0);
+  }
+  lv_obj_set_height(q_nhom, n * HH);
+  lv_obj_set_y(q_goi_y, 70 + n * HH + 10);
 }
 
 SuKien gd_su_kien() { SuKien s = su_kien; su_kien = SK_KHONG; return s; }

@@ -10,6 +10,9 @@ struct CaiDat {
   // (khoá NVS "ssid"/"pass" giữ nguyên tên); danh sách ở khoá w0..w3 / k0..k3.
   String ds_ten[4], ds_mk[4];
   int n_wifi = 0;
+  // Màn QR tại quầy (3.0.0): "studio" hoặc id trang DC_Events của hội chợ (khoá NVS "quay").
+  // Bo chỉ hiện QR của đơn lập ở quầy này. Hội chợ hết ngày thì sidebot tự coi là Studio.
+  String quay = "studio";
 };
 #define WIFI_TOI_DA 4
 

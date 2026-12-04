@@ -21,6 +21,7 @@
 #include "giao_dien.h"
 #include "man_app.h"
 #include "man_den.h"
+#include "man_qr.h"
 #include "chon_wifi.h"
 #include "chup_man.h"
 #include "cap_nhat.h"
@@ -570,6 +571,7 @@ void setup() {
   if (cai_dat.am_luong) am_thanh_dat_am_luong(cai_dat.am_luong);
   mc_tao();
   ma_tao();
+  mq_tao();
   lcd_do_sang(cai_dat.do_sang);
   Serial.printf("[man-hinh] cảm ứng=%s âm thanh=%s\n", cam_ung_chip(), am_thanh_codec());
   while (millis() - splash < 2200) delay(10);   // splash đứng ít nhất ~2 s
@@ -639,8 +641,13 @@ void loop() {
     gd_cap_nhat(tt, moi);
     gd_trang_thai_mang(true, "");
     chinh_do_sang(tt.bay_gio);
-    if (so_moi && !cai_dat.im_lang) am_thanh_ting(min(so_moi, 3));
+    static uint32_t lan_ting = 0;
+    if (so_moi && !cai_dat.im_lang) { am_thanh_ting(min(so_moi, 3)); lan_ting = millis(); }
     if (so_ra && !cai_dat.im_lang) am_thanh_ra(min(so_ra, 2));     // xếp hàng sau tiếng ting
+    // Màn QR tại quầy (3.0.0). Đơn vừa "đã nhận": kêu ting nếu tiền chưa kêu vừa xong — đơn
+    // MB thì Casso đã kêu cùng lượt; quỹ Như / tiền mặt (người bán bấm xác nhận) thì chưa.
+    gd_dat_quay(tt);
+    if (mq_cap_nhat(tt.qr) && !cai_dat.im_lang && millis() - lan_ting > 10000) am_thanh_ting(1);
     cap_nhat_thong_tin();
   } else {
     int lien_tiep = 0;
@@ -680,6 +687,7 @@ void loop() {
   mc_chay();
   ma_chay();
   md_chay();
+  mq_chay();
   static uint32_t lan_wifi = 0;
   if (millis() - lan_wifi > 2000) {
     lan_wifi = millis();
@@ -716,6 +724,15 @@ void loop() {
       cai_dat_wifi_chon(gd_wifi_so());
       chuyen_va_khoi_dong(cai_dat.wifi_ten.c_str());
       break;
+    case SK_CHON_QUAY: {                  // Cài đặt › Quầy: lượt hỏi kế tiếp (≤ 4 s) đã theo quầy mới
+      int i = gd_quay_so();
+      if (co_tt && i >= 0 && i < tt_cuoi.n_quay) {
+        cai_dat.quay = tt_cuoi.quay_ds[i].id;
+        cai_dat_luu();
+        mq_cap_nhat(QrDon{});              // đơn của quầy cũ (nếu đang hiện) thôi hiện
+      }
+      break;
+    }
     case SK_XOA_WIFI:
       cai_dat_wifi_xoa(gd_wifi_so());
       gui_ds_wifi();

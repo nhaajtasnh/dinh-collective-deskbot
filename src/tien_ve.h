@@ -1,5 +1,6 @@
 #pragma once
 #include <Arduino.h>
+#include "man_qr.h"
 
 struct GiaoDich {
   uint32_t seq = 0;
@@ -20,6 +21,12 @@ struct TrangThai {
   String ht_mau, ht_chu;
   GiaoDich gd[12];
   int n = 0;
+  // Màn QR tại quầy (3.0.0): sidebot cũ không gửi `quay` → co_quay = false, không đụng gì.
+  bool co_quay = false;
+  struct { char id[40], ten[48]; } quay_ds[6];
+  int n_quay = 0;
+  char quay_id[40] = "", quay_ten[48] = "";   // quầy sidebot đang dùng cho bo (hội chợ hết → Studio)
+  QrDon qr = {};                               // qr.ma rỗng = không có đơn chờ
 };
 
 // Chạy một task nền hỏi server mỗi HOI_MOI_MS. Không chặn giao diện.
