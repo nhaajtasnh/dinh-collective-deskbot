@@ -19,6 +19,7 @@ void cai_dat_doc() {
   cai_dat.wifi_mk  = pref.getString("pass", "");
   cai_dat.server   = pref.getString("server", SERVER_MAC_DINH);
   cai_dat.token    = pref.getString("token", "");
+  cai_dat.quay     = pref.getString("quay", "studio");   // màn QR tại quầy (3.0.0)
   cai_dat.im_lang  = pref.getBool("mute", false);
   cai_dat.do_sang  = pref.getUChar("bright", 80);
   cai_dat.am_luong = pref.getUChar("vol", cai_dat.im_lang ? 0 : 70);
@@ -63,6 +64,7 @@ void cai_dat_luu() {
   pref.putString("pass", cai_dat.wifi_mk);
   pref.putString("server", cai_dat.server);
   pref.putString("token", cai_dat.token);
+  pref.putString("quay", cai_dat.quay);
   pref.putBool("mute", cai_dat.im_lang);
   pref.putUChar("bright", cai_dat.do_sang);
   pref.putUChar("vol", cai_dat.am_luong);
