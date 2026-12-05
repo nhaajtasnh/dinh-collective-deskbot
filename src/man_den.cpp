@@ -213,7 +213,10 @@ static void ve_o(int g) {
   if (!d.noi) lv_label_set_text(t.tt, "Không nối được");
   else if (n > 1 && noi < n) lv_label_set_text_fmt(t.tt, "%d/%d bóng nối được", noi, n);
   else if (d.bat) {
-    if (n > 1) lv_label_set_text_fmt(t.tt, "%d bóng · %d%%", n, d.sang);
+    int bat = 0;
+    for (int k = 0; k < n; k++) bat += ds->d[nhom[g].d[k]].noi && ds->d[nhom[g].d[k]].bat;
+    if (n > 1 && bat < n) lv_label_set_text_fmt(t.tt, "%d/%d bóng bật · %d%%", bat, n, d.sang);
+    else if (n > 1) lv_label_set_text_fmt(t.tt, "%d bóng · %d%%", n, d.sang);
     else lv_label_set_text_fmt(t.tt, "%d%%", d.sang);
   } else if (n > 1) lv_label_set_text_fmt(t.tt, "%d bóng · Tắt", n);
   else lv_label_set_text(t.tt, "Tắt");
@@ -366,6 +369,23 @@ static void bam_nguon(lv_event_t *) {
 static void bam_ct(lv_event_t *e) { int k = CT_K[(intptr_t)lv_event_get_user_data(e)]; MOI_BONG(den_ct(i, k)); }
 static void bam_mau(lv_event_t *e) { uint32_t m = MAU[(intptr_t)lv_event_get_user_data(e)]; MOI_BONG(den_mau(i, m)); }
 static void bam_nhay(lv_event_t *) { MOI_BONG(den_nhay(i)); }
+
+// Nhóm nhiều bóng: mỗi bóng một nút nhỏ dưới nút nguồn — chạm bật/tắt riêng bóng đó,
+// giữ lâu thì riêng bóng đó nháy (biết bóng nào là "Bóng 1").
+#define CHIP_TOI_DA 4
+static lv_obj_t *chip[CHIP_TOI_DA], *l_chip[CHIP_TOI_DA];
+static int chip_den(int k) {
+  int g = nhom_chinh();
+  return g >= 0 && k < nhom[g].n ? nhom[g].d[k] : -1;
+}
+static void bam_chip(lv_event_t *e) {
+  int i = chip_den((intptr_t)lv_event_get_user_data(e));
+  if (i >= 0 && ds->d[i].noi) den_bat(i, !ds->d[i].bat);
+}
+static void giu_chip(lv_event_t *e) {
+  int i = chip_den((intptr_t)lv_event_get_user_data(e));
+  if (i >= 0 && ds->d[i].noi) den_nhay(i);
+}
 static void keo_sang(lv_event_t *e) {
   int v = lv_slider_get_value(tr_sang);
   lv_label_set_text_fmt(l_sang_so, "%d%%", v);
@@ -420,7 +440,19 @@ static void tao_den() {
   lv_obj_set_style_text_align(l_bat, LV_TEXT_ALIGN_CENTER, 0);
   l_phu = nhan(the, &font_vn_11, E_MO, 8, 176, 192);
   lv_obj_set_style_text_align(l_phu, LV_TEXT_ALIGN_CENTER, 0);
-  lv_obj_t *nh = nhan(the, &font_vn_11, E_LINK, 8, 204, 192);
+  for (int k = 0; k < CHIP_TOI_DA; k++) {
+    chip[k] = khoi(the, 0, 172, 40, 26, E_KE, 13);
+    lv_obj_add_flag(chip[k], LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(chip[k], LV_OBJ_FLAG_EVENT_BUBBLE);
+    lv_obj_set_style_transform_scale(chip[k], 235, LV_STATE_PRESSED);
+    lv_obj_add_event_cb(chip[k], bam_chip, LV_EVENT_SHORT_CLICKED, (void *)(intptr_t)k);
+    lv_obj_add_event_cb(chip[k], giu_chip, LV_EVENT_LONG_PRESSED, (void *)(intptr_t)k);
+    l_chip[k] = lv_label_create(chip[k]);
+    lv_obj_set_style_text_font(l_chip[k], &font_vn_11, 0);
+    lv_obj_center(l_chip[k]);
+    an(chip[k], true);
+  }
+  lv_obj_t *nh = nhan(the, &font_vn_11, E_LINK, 8, 209, 192);
   lv_obj_set_style_text_align(nh, LV_TEXT_ALIGN_CENTER, 0);
   lv_label_set_text(nh, "Nháy để tìm đèn này");   // nhóm: cả nhóm cùng nháy
   lv_obj_add_flag(nh, LV_OBJ_FLAG_CLICKABLE);
@@ -524,6 +556,25 @@ static void ve_den() {
     an(o_mau[i], !co_mau);
     chon(o_mau[i], sang && t.che_do == 1 && t.rgb == MAU[i]);
   }
+  // Nút từng bóng (chỉ khi nhóm ≥ 2 bóng; dòng phụ nhường chỗ, số % đã có ở thanh sáng).
+  int nc = n > 1 ? (n < CHIP_TOI_DA ? n : CHIP_TOI_DA) : 0;
+  int rong = nc ? (192 - (nc - 1) * 6) / nc : 0;
+  if (rong > 72) rong = 72;
+  int x0 = 8 + (192 - (nc * rong + (nc - 1) * 6)) / 2;
+  for (int k = 0; k < CHIP_TOI_DA; k++) {
+    an(chip[k], k >= nc);
+    if (k >= nc) continue;
+    const Den &b = ds->d[nhom[g].d[k]];
+    bool bs = b.noi && b.bat;
+    lv_obj_set_pos(chip[k], x0 + k * (rong + 6), 179);
+    lv_obj_set_size(chip[k], rong, 24);
+    lv_obj_set_style_transform_pivot_x(chip[k], rong / 2, 0);
+    lv_obj_set_style_transform_pivot_y(chip[k], 12, 0);
+    lv_obj_set_style_bg_color(chip[k], bs ? V_VANG : E_KE, 0);
+    lv_obj_set_style_text_color(l_chip[k], bs ? E_SO : b.noi ? E_MUC : lv_color_hex(0xB4B4B2), 0);
+    lv_label_set_text_fmt(l_chip[k], "Bóng %d", k + 1);
+  }
+  an(l_phu, nc > 0);
   an(phu_mat, ok);
 }
 

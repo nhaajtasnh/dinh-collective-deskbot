@@ -13,7 +13,7 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 - **Bộ icon thời tiết đúng Widgy**: cần ảnh chụp màn Widgy gốc nếu muốn khớp từng icon.
 
 ### Chờ kiểm trên máy thật
-- 3.1.0: ở deskbot.local/den đặt 2 bóng Office Light CÙNG tên + CÙNG phòng → màn Đèn còn một ô "Office Light · 2 bóng", chạm bật/tắt cả hai, giữ lâu chỉnh cả hai. Window Light: kiểm LAN Control của riêng bóng đó trong app Yeelight, mở app Đèn bấm "Dò lại"; vẫn không ra thì nhập IP của bóng ở ô "Thiếu đèn?" rồi Lưu → ô hiện "đang bật/tắt" là nối được. Ô "xoá" cạnh mỗi đèn bỏ đèn nhập nhầm.
+- 3.1.0: ở deskbot.local/den đặt 2 bóng Office Light CÙNG tên + CÙNG phòng → màn Đèn còn một ô "Office Light · 2 bóng", chạm bật/tắt cả hai, giữ lâu chỉnh cả hai; trong màn chỉnh chạm "Bóng 1" chỉ bật/tắt bóng đó (giữ lâu = bóng đó nháy). Window Light (Nhật Ánh đã bật LAN Control 05/12): mở app Đèn bấm "Dò lại"; vẫn không ra thì nhập IP của bóng ở ô "Thiếu đèn?" rồi Lưu → ô hiện "đang bật/tắt" là nối được. Ô "xoá" cạnh mỗi đèn bỏ đèn nhập nhầm.
 - 3.0.0 (cần sidebot #335 + matebot #424 deploy trước): lập một đơn chuyển khoản ở /quay hoặc `/order` (Studio) → deskbot bật màn QR trong ~4 giây; quét bằng app ngân hàng ra đúng tài khoản / số tiền / nội dung = mã đơn; tiền về → "Đã nhận tiền" + ting, 6 giây sau về màn chính. Đơn quỹ Như: QR không logo, ghi tên Như; Như bấm xác nhận → "Đã nhận". Đơn tiền mặt: số tiền to. Huỷ đơn → màn tự tắt (≤ 20 giây nếu huỷ trên Discord). Nút "Đóng" tắt hẳn đơn đó. Cài đặt › Quầy: ngày hội chợ thấy tên hội chợ, chọn nó thì đơn Studio không hiện; hết ngày tự về Studio. Cài đặt cuộn được tới "Hệ thống".
 - Đã kiểm xong (Nhật Ánh 04/12/2026): toàn bộ mục 2.0.4 → 2.9.0 (app Lịch, bấm số một ký tự, app Đèn đứng yên, không còn báo watchdog, thẻ tiền ra, chấm Hệ thống, đèn theo phòng, Wi-Fi…).
 
@@ -27,7 +27,7 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 
 ## [3.1.0] — 05/12/2026
 
-- **Gộp bóng thành một đèn** (Nhật Ánh 05/12: *"thực tế là có 7 đèn. Cụm Office light kia đang là 2 bóng"*). Đèn cùng phòng + cùng tên (không phân biệt hoa thường) hiện thành MỘT ô như Apple Home ("2 bóng · 80%"); chạm/giữ lâu/thanh sáng/màu/Nháy tác động mọi bóng đang nối trong nhóm. Không thêm khoá NVS: nhóm suy ra từ tên + phòng.
+- **Gộp bóng thành một đèn** (Nhật Ánh 05/12: *"thực tế là có 7 đèn. Cụm Office light kia đang là 2 bóng"*). Đèn cùng phòng + cùng tên (không phân biệt hoa thường) hiện thành MỘT ô như Apple Home ("2 bóng · 80%"); chạm/giữ lâu/thanh sáng/màu/Nháy tác động mọi bóng đang nối trong nhóm. Màn chỉnh của nhóm có nút **"Bóng 1 / Bóng 2…"** (tối đa 4) dưới nút nguồn: chạm bật/tắt riêng bóng đó, giữ lâu cho riêng bóng đó nháy (*"có lúc cần gộp để bật cả 2 hoặc bật 1 trong 2 bóng"*); ô ngoài danh sách hiện "1/2 bóng bật". Không thêm khoá NVS: nhóm suy ra từ tên + phòng.
 - **Tìm đèn kỹ hơn** (*"deskbot đang không tìm được bóng Windows light"*): dò SSDP 5 lượt / 5 giây (trước 3 lượt / 3,5 giây) và nghe luôn nhóm multicast 239.255.255.250:1982 trong lúc app/trang mở để bắt "NOTIFY" đèn tự báo. Trang /den thêm ô **nhập IP đèn** (id tạm `ip:<IP>`, coi như có màu + ct; khi đèn tự báo SSDP thì nhận id thật) và ô **xoá** từng đèn (xoá làm trong task đèn vì tcp[]/lenh[] theo chỉ số).
 
 ## [3.0.0] — 04/12/2026
