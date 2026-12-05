@@ -35,7 +35,44 @@ static DsDen *ds;                 // bản chép trạng thái (PSRAM)
 static bool dang_mo = false;
 static uint32_t phien_ve = 0xFFFFFFFF;
 static uint32_t lan_keo = 0;
-static int dang_chinh = -1;       // đèn đang mở ở màn chỉnh; -1 = đang ở danh sách
+static int dang_chinh = -1;       // một đèn (chỉ số) của ô đang mở ở màn chỉnh; -1 = ở danh sách
+
+// Nhóm đèn (3.1.0): đèn CÙNG phòng + CÙNG tên (không phân biệt hoa thường) gộp thành một ô,
+// như một đèn nhiều bóng bên Apple Home ("Office Light" = 2 bóng). Ô điều khiển mọi bóng trong
+// nhóm. Tính lại mỗi lần vẽ; chỉ số đèn không đổi (đèn mới chỉ thêm vào cuối) nên an toàn.
+struct Nhom { int8_t phong; int n; int8_t d[DEN_TOI_DA]; };
+static Nhom nhom[DEN_TOI_DA];
+static int n_nhom;
+static int8_t nhom_cua[DEN_TOI_DA];
+
+static void tinh_nhom() {
+  n_nhom = 0;
+  for (int i = 0; i < ds->n; i++) {
+    int g = 0;
+    while (g < n_nhom && !(nhom[g].phong == ds->d[i].phong &&
+                           !strcasecmp(ds->d[nhom[g].d[0]].ten, ds->d[i].ten))) g++;
+    if (g == n_nhom) { nhom[g].phong = ds->d[i].phong; nhom[g].n = 0; n_nhom++; }
+    nhom[g].d[nhom[g].n++] = i;
+    nhom_cua[i] = g;
+  }
+}
+
+// Đèn đại diện của nhóm: bóng đang nối + đang bật trước, rồi bóng đang nối, rồi bóng đầu.
+static int dai_dien(int g) {
+  const Nhom &n = nhom[g];
+  for (int k = 0; k < n.n; k++) if (ds->d[n.d[k]].noi && ds->d[n.d[k]].bat) return n.d[k];
+  for (int k = 0; k < n.n; k++) if (ds->d[n.d[k]].noi) return n.d[k];
+  return n.d[0];
+}
+static bool nhom_bat(int g) {
+  for (int k = 0; k < nhom[g].n; k++) { const Den &d = ds->d[nhom[g].d[k]]; if (d.noi && d.bat) return true; }
+  return false;
+}
+static int nhom_noi(int g) {
+  int c = 0;
+  for (int k = 0; k < nhom[g].n; k++) c += ds->d[nhom[g].d[k]].noi;
+  return c;
+}
 
 // ── Tiện ích vẽ ──────────────────────────────────────────────────────────────
 static lv_obj_t *khoi(lv_obj_t *cha, int x, int y, int w, int h, lv_color_t nen, int bo) {
@@ -110,7 +147,7 @@ static lv_color_t mau_ct(int k) {
 // ══ Màn danh sách (kiểu Apple Home) ════════════════════════════════════════════
 static lv_obj_t *man_ds, *l_td_ds, *l_tt_ds, *cuon;
 struct O { lv_obj_t *o, *tron, *dau, *de, *ten, *tt; };
-static O o_den[DEN_TOI_DA];
+static O o_den[DEN_TOI_DA];       // theo nhóm (một ô mỗi nhóm)
 static lv_obj_t *nut_phong[PHONG_TOI_DA + 1], *l_nut_phong[PHONG_TOI_DA + 1];
 static int8_t phong_nut[PHONG_TOI_DA + 1];
 static int n_nut_phong;
@@ -120,10 +157,15 @@ static void bam_ve_chinh(lv_event_t *) { md_dong(); }
 static void bam_do_lai(lv_event_t *) { den_tim_lai(); }
 
 static void bam_o(lv_event_t *e) {
-  int i = (intptr_t)lv_event_get_user_data(e);
-  if (i < ds->n && ds->d[i].noi) den_bat(i, !ds->d[i].bat);
+  int g = (intptr_t)lv_event_get_user_data(e);
+  if (g >= n_nhom) return;
+  bool moi = !nhom_bat(g);
+  for (int k = 0; k < nhom[g].n; k++) if (ds->d[nhom[g].d[k]].noi) den_bat(nhom[g].d[k], moi);
 }
-static void giu_o(lv_event_t *e) { md_mo_den((intptr_t)lv_event_get_user_data(e)); }
+static void giu_o(lv_event_t *e) {
+  int g = (intptr_t)lv_event_get_user_data(e);
+  if (g < n_nhom) md_mo_den(nhom[g].d[0]);
+}
 
 static bool phong_co_bat(int p) {
   for (int i = 0; i < ds->n; i++) if (ds->d[i].phong == p && ds->d[i].noi && ds->d[i].bat) return true;
@@ -154,9 +196,10 @@ static void tao_o(lv_obj_t *cha, int i, int x, int y) {
   t.tt = nhan(t.o, &font_vn_11, E_MO, 46, 27, 90);
 }
 
-static void ve_o(int i) {
-  const Den &d = ds->d[i];
-  O &t = o_den[i];
+static void ve_o(int g) {
+  const Den &d = ds->d[dai_dien(g)];
+  O &t = o_den[g];
+  int n = nhom[g].n, noi = nhom_noi(g);
   bool sang = d.noi && d.bat;
   lv_color_t nen = sang ? lv_color_white() : d.noi ? O_TAT : O_MAT;
   lv_obj_set_style_bg_color(t.o, nen, 0);
@@ -168,7 +211,11 @@ static void ve_o(int i) {
   lv_obj_set_style_text_color(t.tt, sang ? E_MO : d.noi ? lv_color_hex(0xD6D6D3) : E_MO, 0);
   lv_label_set_text(t.ten, d.ten);
   if (!d.noi) lv_label_set_text(t.tt, "Không nối được");
-  else if (d.bat) lv_label_set_text_fmt(t.tt, "%d%%", d.sang);
+  else if (n > 1 && noi < n) lv_label_set_text_fmt(t.tt, "%d/%d bóng nối được", noi, n);
+  else if (d.bat) {
+    if (n > 1) lv_label_set_text_fmt(t.tt, "%d bóng · %d%%", n, d.sang);
+    else lv_label_set_text_fmt(t.tt, "%d%%", d.sang);
+  } else if (n > 1) lv_label_set_text_fmt(t.tt, "%d bóng · Tắt", n);
   else lv_label_set_text(t.tt, "Tắt");
 }
 
@@ -179,6 +226,7 @@ static void ve_nut_phong() {
 
 // Dựng lại các mục phòng + ô đèn (khi danh sách đèn / tên / phòng đổi).
 static void dung_ds() {
+  tinh_nhom();
   lv_obj_clean(cuon);
   for (int i = 0; i < DEN_TOI_DA; i++) o_den[i].o = nullptr;
   n_nut_phong = 0;
@@ -186,7 +234,7 @@ static void dung_ds() {
   for (int p = 0; p <= ds->n_phong; p++) {
     int ph = p < ds->n_phong ? p : -1;          // mục cuối: đèn chưa xếp phòng
     int co = 0;
-    for (int i = 0; i < ds->n; i++) if (ds->d[i].phong == ph) co++;
+    for (int g = 0; g < n_nhom; g++) if (nhom[g].phong == ph) co++;
     if (!co) continue;
     lv_obj_t *l = nhan(cuon, &font_vn_16b, E_SO, 0, y + 4, 300);
     lv_label_set_text(l, ph >= 0 ? ds->phong[ph] : (ds->n_phong ? "Chưa xếp phòng" : "Tất cả đèn"));
@@ -206,9 +254,9 @@ static void dung_ds() {
     phong_nut[n_nut_phong++] = ph;
     y += 36;
     int k = 0;
-    for (int i = 0; i < ds->n; i++) {
-      if (ds->d[i].phong != ph) continue;
-      tao_o(cuon, i, (k % 3) * 154, y + (k / 3) * 60);
+    for (int g = 0; g < n_nhom; g++) {
+      if (nhom[g].phong != ph) continue;
+      tao_o(cuon, g, (k % 3) * 154, y + (k / 3) * 60);
       k++;
     }
     y += ((k + 2) / 3) * 60 + 8;
@@ -217,10 +265,11 @@ static void dung_ds() {
     lv_obj_t *g = nhan(cuon, &font_vn_11, E_MO, 0, y, 448);
     lv_obj_set_height(g, LV_SIZE_CONTENT);
     lv_label_set_long_mode(g, LV_LABEL_LONG_WRAP);
-    lv_label_set_text(g, "Chạm ô để bật/tắt, giữ lâu để chỉnh độ sáng và màu. Đặt tên đèn, xếp phòng: "
-                         "mở deskbot.local/den trên điện thoại cùng Wi-Fi (mã như Chụp màn).");
+    lv_label_set_text(g, "Chạm ô để bật/tắt, giữ lâu để chỉnh độ sáng và màu. Đặt tên đèn, xếp phòng "
+                         "(đặt trùng tên trong một phòng để gộp nhiều bóng thành một ô): mở "
+                         "deskbot.local/den trên điện thoại cùng Wi-Fi (mã như Chụp màn).");
   }
-  for (int i = 0; i < ds->n; i++) if (o_den[i].o) ve_o(i);
+  for (int g = 0; g < n_nhom; g++) if (o_den[g].o) ve_o(g);
   ve_nut_phong();
 }
 
@@ -290,7 +339,8 @@ static void ve_ds() {
     return;
   }
   if (ds->phien != phien_ve) { phien_ve = ds->phien; dung_ds(); return; }
-  for (int i = 0; i < ds->n; i++) if (o_den[i].o) ve_o(i);
+  tinh_nhom();
+  for (int g = 0; g < n_nhom; g++) if (o_den[g].o) ve_o(g);
   ve_nut_phong();
 }
 
@@ -298,18 +348,30 @@ static void ve_ds() {
 static lv_obj_t *man_den, *l_td_den, *l_tt_den, *nut_nguon, *cung, *gach, *l_bat, *l_phu;
 static lv_obj_t *l_sang_so, *tr_sang, *l_mau_td, *o_ct[N_CT], *o_mau[N_MAU], *l_ct_td, *phu_mat;
 
-static bool chinh_noi() { return dang_chinh >= 0 && dang_chinh < ds->n && ds->d[dang_chinh].noi; }
+// Màn chỉnh mở cho cả nhóm của đèn dang_chinh: mọi lệnh gửi tới từng bóng đang nối trong nhóm.
+static int nhom_chinh() {
+  if (dang_chinh < 0 || dang_chinh >= ds->n) return -1;
+  tinh_nhom();
+  return nhom_cua[dang_chinh];
+}
+static bool chinh_noi() { int g = nhom_chinh(); return g >= 0 && nhom_noi(g) > 0; }
+#define MOI_BONG(lenh) do { int g_ = nhom_chinh(); if (g_ < 0) break; \
+    for (int k_ = 0; k_ < nhom[g_].n; k_++) { int i = nhom[g_].d[k_]; if (ds->d[i].noi) { lenh; } } } while (0)
 static void bam_ve_ds(lv_event_t *) { dang_chinh = -1; ve_ds(); lv_screen_load(man_ds); }
-static void bam_nguon(lv_event_t *) { if (chinh_noi()) den_bat(dang_chinh, !ds->d[dang_chinh].bat); }
-static void bam_ct(lv_event_t *e) { if (chinh_noi()) den_ct(dang_chinh, CT_K[(intptr_t)lv_event_get_user_data(e)]); }
-static void bam_mau(lv_event_t *e) { if (chinh_noi()) den_mau(dang_chinh, MAU[(intptr_t)lv_event_get_user_data(e)]); }
-static void bam_nhay(lv_event_t *) { if (chinh_noi()) den_nhay(dang_chinh); }
+static void bam_nguon(lv_event_t *) {
+  if (!chinh_noi()) return;
+  bool moi = !nhom_bat(nhom_chinh());
+  MOI_BONG(den_bat(i, moi));
+}
+static void bam_ct(lv_event_t *e) { int k = CT_K[(intptr_t)lv_event_get_user_data(e)]; MOI_BONG(den_ct(i, k)); }
+static void bam_mau(lv_event_t *e) { uint32_t m = MAU[(intptr_t)lv_event_get_user_data(e)]; MOI_BONG(den_mau(i, m)); }
+static void bam_nhay(lv_event_t *) { MOI_BONG(den_nhay(i)); }
 static void keo_sang(lv_event_t *e) {
   int v = lv_slider_get_value(tr_sang);
   lv_label_set_text_fmt(l_sang_so, "%d%%", v);
   if (!chinh_noi()) return;
   bool tha = lv_event_get_code(e) == LV_EVENT_RELEASED;
-  if (tha || millis() - lan_keo > KEO_MS) { lan_keo = millis(); den_sang(dang_chinh, v); }
+  if (tha || millis() - lan_keo > KEO_MS) { lan_keo = millis(); MOI_BONG(den_sang(i, v)); }
 }
 
 // Ô tròn chọn được (ánh sáng trắng / màu): viền đậm khi đang chọn.
@@ -360,7 +422,7 @@ static void tao_den() {
   lv_obj_set_style_text_align(l_phu, LV_TEXT_ALIGN_CENTER, 0);
   lv_obj_t *nh = nhan(the, &font_vn_11, E_LINK, 8, 204, 192);
   lv_obj_set_style_text_align(nh, LV_TEXT_ALIGN_CENTER, 0);
-  lv_label_set_text(nh, "Nháy để tìm đèn này");
+  lv_label_set_text(nh, "Nháy để tìm đèn này");   // nhóm: cả nhóm cùng nháy
   lv_obj_add_flag(nh, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_ext_click_area(nh, 8);
   lv_obj_add_event_cb(nh, bam_nhay, LV_EVENT_CLICKED, nullptr);
@@ -409,15 +471,22 @@ static void tao_den() {
 }
 
 static void ve_den() {
-  if (dang_chinh < 0 || dang_chinh >= ds->n) return;
-  const Den &t = ds->d[dang_chinh];
+  int g = nhom_chinh();
+  if (g < 0) return;
+  const Den &t = ds->d[dai_dien(g)];
+  int n = nhom[g].n, noi = nhom_noi(g);
   bool ok = t.noi;
+  bool co_ct = false, co_mau = false;      // nhóm: hiện ô màu nếu có bóng làm được
+  for (int k = 0; k < n; k++) { co_ct |= ds->d[nhom[g].d[k]].co_ct; co_mau |= ds->d[nhom[g].d[k]].co_mau; }
   lv_label_set_text(l_td_den, t.ten);
   if (ds->loi[0]) {
     lv_label_set_text(l_tt_den, ds->loi);
     lv_obj_set_style_text_color(l_tt_den, E_CAM, 0);
   } else {
-    lv_label_set_text_fmt(l_tt_den, "%s · %s", t.phong >= 0 ? ds->phong[t.phong] : "Chưa xếp phòng", t.ip);
+    const char *ph = t.phong >= 0 ? ds->phong[t.phong] : "Chưa xếp phòng";
+    if (n == 1) lv_label_set_text_fmt(l_tt_den, "%s · %s", ph, t.ip);
+    else if (noi < n) lv_label_set_text_fmt(l_tt_den, "%s · %d/%d bóng nối được", ph, noi, n);
+    else lv_label_set_text_fmt(l_tt_den, "%s · %d bóng", ph, n);
     lv_obj_set_style_text_color(l_tt_den, E_MO, 0);
   }
   // Nút nguồn: bật = tô màu ánh đèn + quầng sáng; tắt / mất kết nối = xám.
@@ -444,15 +513,15 @@ static void ve_den() {
     lv_slider_set_value(tr_sang, t.sang > 0 ? t.sang : 1, LV_ANIM_OFF);
     lv_label_set_text_fmt(l_sang_so, "%d%%", t.sang > 0 ? t.sang : 1);
   }
-  an(l_ct_td, !t.co_ct);
+  an(l_ct_td, !co_ct);
   for (int i = 0; i < N_CT; i++) {
     int lech = t.ct - CT_K[i];
     chon(o_ct[i], sang && t.che_do == 2 && lech > -300 && lech < 300);
-    an(o_ct[i], !t.co_ct);
+    an(o_ct[i], !co_ct);
   }
-  an(l_mau_td, !t.co_mau);
+  an(l_mau_td, !co_mau);
   for (int i = 0; i < N_MAU; i++) {
-    an(o_mau[i], !t.co_mau);
+    an(o_mau[i], !co_mau);
     chon(o_mau[i], sang && t.che_do == 1 && t.rgb == MAU[i]);
   }
   an(phu_mat, ok);

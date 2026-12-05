@@ -124,8 +124,11 @@ static void doc_luu() {
 }
 
 // ── SSDP: hỏi "wifi_bulb" vào nhóm multicast, mọi đèn trả lời thẳng về cổng mình ──────
-// Không chặn: gửi 3 lượt cách 1 giây, mỗi vòng task đọc gói trả về, sau 3,5 giây thì xong.
-static NetworkUDP udp;
+// Không chặn: gửi 5 lượt cách 0,8 giây, mỗi vòng task đọc gói trả về, sau 5 giây thì xong.
+// Từ 3.1.0 còn nghe luôn nhóm multicast trong lúc app/trang mở: đèn tự báo "NOTIFY" khi vừa
+// có điện / định kỳ, bắt được cả đèn lỡ trả lời lượt dò (Wi-Fi nhiều điểm phát hay rơi gói UDP).
+static NetworkUDP udp, udp_nghe;
+static bool nghe_chay = false;
 static bool quet_chay = false;
 static uint32_t quet_bat_dau = 0;
 static int quet_lan = 0;
@@ -160,6 +163,16 @@ static void doc_ssdp(const char *b) {
   KHOA();
   int i = 0;
   while (i < ds->n && strcmp(ds->d[i].id, id)) i++;
+  if (i == ds->n) {                      // đèn thêm tay theo IP (id "ip:…") nay tự báo: nhận id thật
+    for (int j = 0; j < ds->n; j++)
+      if (!strncmp(ds->d[j].id, "ip:", 3) && !strcmp(ds->d[j].ip, ip)) {
+        snprintf(ds->d[j].id, sizeof ds->d[j].id, "%s", id);
+        i = j;
+        ds->phien++;
+        luu_khi_giu();
+        break;
+      }
+  }
   bool moi = i == ds->n;
   if (moi) {
     if (ds->n >= DEN_TOI_DA) { MO(); return; }
@@ -207,7 +220,7 @@ static void quet_buoc() {
     KHOA(); ds->dang_quet = true; doi = true; MO();
   }
   uint32_t qua = millis() - quet_bat_dau;
-  if (quet_lan < 3 && qua >= (uint32_t)quet_lan * 1000) {
+  if (quet_lan < 5 && qua >= (uint32_t)quet_lan * 800) {
     udp.beginPacket(IPAddress(239, 255, 255, 250), 1982);
     udp.write((const uint8_t *)HOI, sizeof HOI - 1);
     udp.endPacket();
@@ -218,7 +231,7 @@ static void quet_buoc() {
     goi[k > 0 ? k : 0] = 0;
     doc_ssdp(goi);
   }
-  if (qua > 3500) {
+  if (qua > 5000) {
     udp.stop();
     quet_chay = false;
     can_quet = false;
@@ -314,9 +327,46 @@ static void gui_lenh(int i) {
   }
 }
 
+static void nghe_buoc() {
+  if (!nghe_chay) {
+    if (!udp_nghe.beginMulticast(IPAddress(239, 255, 255, 250), 1982)) return;
+    nghe_chay = true;
+  }
+  while (udp_nghe.parsePacket() > 0) {   // gói M-SEARCH của chính mình không có id/Location: bỏ qua
+    int k = udp_nghe.read(goi, sizeof goi - 1);
+    goi[k > 0 ? k : 0] = 0;
+    doc_ssdp(goi);
+  }
+}
+
+// Xoá đèn (trang /den) làm trong task vì task đang dùng tcp[]/lenh[] theo chỉ số.
+static char xoa_cho[DEN_TOI_DA][20];
+static volatile int n_xoa_cho = 0;
+
+static void xoa_buoc() {
+  if (!n_xoa_cho) return;
+  for (int i = 0; i < DEN_TOI_DA; i++) { tcp[i].stop(); lan_thu[i] = 0; n_dong[i] = 0; xoa_lenh(i); }
+  KHOA();
+  for (int x = 0; x < n_xoa_cho; x++) {
+    for (int i = 0; i < ds->n; i++) {
+      if (strcmp(ds->d[i].id, xoa_cho[x])) continue;
+      for (int j = i; j < ds->n - 1; j++) ds->d[j] = ds->d[j + 1];
+      ds->n--;
+      break;
+    }
+  }
+  n_xoa_cho = 0;
+  for (int i = 0; i < ds->n; i++) ds->d[i].noi = false;
+  ds->phien++;
+  doi = true;
+  luu_khi_giu();
+  MO();
+}
+
 static void dong_het() {
   for (int i = 0; i < DEN_TOI_DA; i++) if (tcp[i].connected()) tcp[i].stop();
   if (quet_chay) { udp.stop(); quet_chay = false; }
+  if (nghe_chay) { udp_nghe.stop(); nghe_chay = false; }
   KHOA();
   for (int i = 0; i < ds->n; i++) ds->d[i].noi = false;
   MO();
@@ -345,7 +395,9 @@ static void task(void *) {
       vTaskDelay(pdMS_TO_TICKS(1000));
       continue;
     }
+    xoa_buoc();
     if (can_quet) quet_buoc();
+    nghe_buoc();
 
     KHOA();
     int n = ds->n;
@@ -495,5 +547,47 @@ void den_dat_den(const char *id, const String &ten, int phong) {
   }
   ds->phien++;
   doi = true;
+  MO();
+}
+
+// Thêm đèn theo IP (trang /den): khi lượt dò SSDP không tới được đèn (Wi-Fi nhiều điểm phát
+// chặn multicast…) mà TCP 55443 vẫn tới. Chưa biết id thật → id tạm "ip:<IP>"; đèn tự báo
+// SSDP sau này thì nhận id thật (doc_ssdp). Chưa biết đèn có màu/ct → coi như có cả hai.
+bool den_them_ip(const char *ip) {
+  IPAddress dc;
+  if (!task_h || !dc.fromString(ip)) return false;
+  char chuan[16];
+  snprintf(chuan, sizeof chuan, "%s", dc.toString().c_str());
+  KHOA();
+  bool co = false;
+  for (int i = 0; i < ds->n; i++) if (!strcmp(ds->d[i].ip, chuan)) co = true;
+  if (!co && ds->n < DEN_TOI_DA) {
+    Den &d = ds->d[ds->n];
+    memset(&d, 0, sizeof d);
+    snprintf(d.id, sizeof d.id, "ip:%s", chuan);
+    snprintf(d.ip, sizeof d.ip, "%s", chuan);
+    snprintf(d.ten, sizeof d.ten, "Đèn %s", chuan);
+    d.phong = -1;
+    d.ct = 4000;
+    d.che_do = 2;
+    d.co_mau = d.co_ct = true;
+    lan_thu[ds->n] = 0;
+    xoa_lenh(ds->n);
+    ds->n++;
+    ds->phien++;
+    doi = true;
+    luu_khi_giu();
+  }
+  MO();
+  return !co;
+}
+
+void den_xoa(const char *id) {
+  if (!task_h) return;
+  KHOA();
+  if (n_xoa_cho < DEN_TOI_DA) {
+    snprintf(xoa_cho[n_xoa_cho], sizeof xoa_cho[0], "%s", id);
+    n_xoa_cho = n_xoa_cho + 1;
+  }
   MO();
 }

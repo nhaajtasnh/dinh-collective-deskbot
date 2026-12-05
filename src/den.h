@@ -53,3 +53,6 @@ void den_dat_phong(const String &ds_phong);
 void den_dat_den(const char *id, const String &ten, int phong);
 void den_luu();
 int den_tim_id(const char *id);    // chỉ số đèn theo id, -1 nếu không có
+// 3.1.0: đèn dò không ra (SSDP rơi gói) thì thêm tay theo IP; xoá đèn khỏi danh sách.
+bool den_them_ip(const char *ip);  // false = IP sai hoặc đã có
+void den_xoa(const char *id);      // làm ở lượt task kế tiếp

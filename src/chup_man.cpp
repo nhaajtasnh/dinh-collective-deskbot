@@ -128,7 +128,8 @@ static void trang_den() {
     "background:#fff;color:#37352f;cursor:pointer}button.c{background:#1f74c9;color:#fff;border:0;margin-top:16px}"
     ".ok{color:#3a7553}</style><h1>Đèn · deskbot</h1>"
     "<p>Đặt tên đèn và xếp phòng; màn Đèn trên deskbot hiện theo đúng thứ tự phòng ở đây. "
-    "Bấm Nháy để đèn ngoài đời nháy lên, biết đèn nào là đèn nào.</p>");
+    "Bấm Nháy để đèn ngoài đời nháy lên, biết đèn nào là đèn nào. Một đèn nhiều bóng (như Office "
+    "Light 2 bóng): đặt các bóng CÙNG tên, CÙNG phòng thì màn gộp thành một ô.</p>");
   if (web.hasArg("ok")) h += F("<p class=ok>Đã lưu.</p>");
   h += F("<form method=post action=/den/luu><input type=hidden name=k value=");
   h += k;
@@ -147,10 +148,16 @@ static void trang_den() {
     }
     h += F("</select><button type=button onclick=\"fetch('/den/nhay?k=");
     h += k; h += F("&id="); h += e.id; h += F("')\">Nháy</button><small>");
-    h += e.ip; h += F(" · "); h += thoat(e.model); h += e.noi ? (e.bat ? F(" · đang bật") : F(" · đang tắt")) : F(" · chưa nối được");
-    h += F("</small></div>");
+    h += e.ip; if (e.model[0]) { h += F(" · "); h += thoat(e.model); }
+    if (!strncmp(e.id, "ip:", 3)) h += F(" · thêm theo IP");
+    h += e.noi ? (e.bat ? F(" · đang bật") : F(" · đang tắt")) : F(" · chưa nối được");
+    h += F(" · <label><input type=checkbox name='x_"); h += e.id; h += F("'> xoá</label></small></div>");
   }
-  h += F("<button class=c>Lưu</button></form></html>");
+  h += F("<h2>Thiếu đèn?</h2><p>Mỗi đèn phải bật LAN Control riêng trong app Yeelight (đèn › Cài đặt › "
+    "LAN Control), có điện, và cùng Wi-Fi với deskbot. Vẫn không thấy thì nhập IP của đèn (app Yeelight › "
+    "đèn › Thông tin thiết bị, hoặc danh sách thiết bị trên router):</p>"
+    "<input name=ip_moi placeholder='192.168.1.23' inputmode=decimal style='width:100%'>"
+    "<button class=c>Lưu</button></form></html>");
   web.send(200, "text/html; charset=utf-8", h);
 }
 
@@ -171,6 +178,11 @@ static void luu_den() {
     for (int j = 0; j < web_ds->n_phong; j++) if (ten_phong == web_ds->phong[j]) p = j;
     den_dat_den(id.c_str(), web.arg(i), p);
   }
+  for (int i = 0; i < web.args(); i++)
+    if (web.argName(i).startsWith("x_")) den_xoa(web.argName(i).substring(2).c_str());
+  String ip = web.arg("ip_moi");
+  ip.trim();
+  if (ip.length()) den_them_ip(ip.c_str());
   den_luu();
   web.sendHeader("Location", String("/den?ok=1&k=") + lay_ma());
   web.send(303);
