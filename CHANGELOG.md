@@ -27,7 +27,7 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 
 ## [3.1.0] — 05/12/2026
 
-- **Gộp bóng thành một đèn** (Nhật Ánh 05/12: *"thực tế là có 7 đèn. Cụm Office light kia đang là 2 bóng"*). Đèn cùng phòng + cùng tên (không phân biệt hoa thường) hiện thành MỘT ô như Apple Home ("2 bóng · 80%"); chạm/giữ lâu/thanh sáng/màu/Nháy tác động mọi bóng đang nối trong nhóm. Màn chỉnh của nhóm có nút **"Bóng 1 / Bóng 2…"** (tối đa 4) dưới nút nguồn: chạm bật/tắt riêng bóng đó, giữ lâu cho riêng bóng đó nháy (*"có lúc cần gộp để bật cả 2 hoặc bật 1 trong 2 bóng"*); ô ngoài danh sách hiện "1/2 bóng bật". Không thêm khoá NVS: nhóm suy ra từ tên + phòng.
+- **Gộp bóng thành một đèn** (Nhật Ánh 05/12: *"thực tế là có 7 đèn. Cụm Office light kia đang là 2 bóng"*). Đèn cùng phòng + cùng tên (không phân biệt hoa thường) hiện thành MỘT ô như Apple Home ("2 bóng · 80%"); chạm/giữ lâu/thanh sáng/màu/Nháy tác động mọi bóng đang nối trong nhóm. Màn chỉnh của nhóm có nút **"Bóng 1 / Bóng 2…"** (tối đa 4) dưới nút nguồn: chạm bật/tắt riêng bóng đó, giữ lâu cho riêng bóng đó nháy (*"có lúc cần gộp để bật cả 2 hoặc bật 1 trong 2 bóng"*); ô ngoài danh sách hiện "1/2 bóng · 80%". Không thêm khoá NVS: nhóm suy ra từ tên + phòng.
 - **Tìm đèn kỹ hơn** (*"deskbot đang không tìm được bóng Windows light"*): dò SSDP 5 lượt / 5 giây (trước 3 lượt / 3,5 giây) và nghe luôn nhóm multicast 239.255.255.250:1982 trong lúc app/trang mở để bắt "NOTIFY" đèn tự báo. Trang /den thêm ô **nhập IP đèn** (id tạm `ip:<IP>`, coi như có màu + ct; khi đèn tự báo SSDP thì nhận id thật) và ô **xoá** từng đèn (xoá làm trong task đèn vì tcp[]/lenh[] theo chỉ số).
 
 ## [3.0.0] — 04/12/2026

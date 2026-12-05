@@ -215,7 +215,7 @@ static void ve_o(int g) {
   else if (d.bat) {
     int bat = 0;
     for (int k = 0; k < n; k++) bat += ds->d[nhom[g].d[k]].noi && ds->d[nhom[g].d[k]].bat;
-    if (n > 1 && bat < n) lv_label_set_text_fmt(t.tt, "%d/%d bóng bật · %d%%", bat, n, d.sang);
+    if (n > 1 && bat < n) lv_label_set_text_fmt(t.tt, "%d/%d bóng · %d%%", bat, n, d.sang);
     else if (n > 1) lv_label_set_text_fmt(t.tt, "%d bóng · %d%%", n, d.sang);
     else lv_label_set_text_fmt(t.tt, "%d%%", d.sang);
   } else if (n > 1) lv_label_set_text_fmt(t.tt, "%d bóng · Tắt", n);
