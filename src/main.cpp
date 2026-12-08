@@ -57,16 +57,36 @@ static String tom_tat_crash() {
 static RTC_NOINIT_ATTR uint32_t tu_kd_ma;
 static const uint32_t TU_KD_TIEN_VE = 0x7E5E7E01;
 
+// Thời gian chạy của lần trước (3.1.1): loop() ghi mỗi 10 giây vào RAM RTC — còn nguyên qua
+// crash / watchdog / ESP.restart(), mất khi mất điện (POWERON) nên kèm số kiểm.
+static RTC_NOINIT_ATTR uint32_t rtc_kiem, rtc_phut_chay, rtc_ram_min;
+static const uint32_t RTC_KIEM = 0xDE5C0B07;
+
+// 3.1.0 trở về trước chỉ ghi lý do khi crash/watchdog/sụt nguồn; mất điện, nút reset, cổng USB
+// reset hay ESP.restart() không rõ chỗ thì im lặng → bo "tự reset" mà màn Hệ thống không ghi gì.
+// Giờ lý do nào cũng ghi.
 static const char *ly_do_khoi_dong() {
   switch (esp_reset_reason()) {
     case ESP_RST_PANIC: return "vừa crash (panic)";
     case ESP_RST_INT_WDT: return "vừa treo (watchdog ngắt)";
     case ESP_RST_TASK_WDT: return "vừa treo (watchdog task)";
     case ESP_RST_WDT: return "vừa treo (watchdog)";
-    case ESP_RST_SW: return tu_kd_ma == TU_KD_TIEN_VE ? "tự khởi động lại: mạng tiền về đứng > 2 phút" : nullptr;
+    case ESP_RST_SW: return tu_kd_ma == TU_KD_TIEN_VE ? "tự khởi động lại: mạng tiền về đứng > 2 phút"
+                                                     : "được phần mềm khởi động lại";
     case ESP_RST_BROWNOUT: return "vừa sụt nguồn";
-    default: return nullptr;
+    case ESP_RST_POWERON: return "vừa mất điện / cắm lại nguồn";
+    case ESP_RST_EXT: return "bị reset từ chân EN / nút reset";
+    case ESP_RST_USB: return "bị cổng USB reset";
+    case ESP_RST_DEEPSLEEP: return "vừa thức dậy từ ngủ sâu";
+    case ESP_RST_SDIO: return "bị reset qua SDIO";
+    default: return "khởi động lại không rõ lý do";
   }
+}
+
+static void ghi_rtc() {
+  rtc_kiem = RTC_KIEM;
+  rtc_phut_chay = millis() / 60000;
+  rtc_ram_min = heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024;
 }
 
 static lv_display_t *disp;
@@ -527,13 +547,34 @@ static void mc_chay() {
 void setup() {
   Serial.begin(115200);
   Serial.printf("[khoi-dong] Phiên bản %s\n", PHIEN_BAN);
-  if (const char *ld = ly_do_khoi_dong()) {
+  {
+    esp_reset_reason_t ma = esp_reset_reason();
+    const char *ld = ly_do_khoi_dong();
+    bool co_rtc = rtc_kiem == RTC_KIEM && ma != ESP_RST_POWERON && ma != ESP_RST_BROWNOUT;
     ghi_chu_kd = String("lần trước bo ") + ld;
-    String cd = tom_tat_crash();
+    if (co_rtc) {
+      char s[48];
+      snprintf(s, sizeof s, " sau %luh%02lu chạy, RAM thấp nhất %lu KB",
+               (unsigned long)(rtc_phut_chay / 60), (unsigned long)(rtc_phut_chay % 60), (unsigned long)rtc_ram_min);
+      ghi_chu_kd += s;
+    }
+    bool loi = ma == ESP_RST_PANIC || ma == ESP_RST_INT_WDT || ma == ESP_RST_TASK_WDT || ma == ESP_RST_WDT;
+    String cd = loi ? tom_tat_crash() : String();
     Serial.println("[khoi-dong] " + ghi_chu_kd + (cd.length() ? " · " + cd : ""));
     // Ghi cả backtrace (2.7.1): chỉ task + pc thì không biết hàm nào gọi tới (2.6.0 treo ở
     // pc 400559dd = ROM _xtos_set_intlevel, cần bt mới lần ra).
-    if (esp_reset_reason() != ESP_RST_SW && cd.length()) ghi_chu_kd += " · " + cd;
+    if (cd.length()) ghi_chu_kd += " · " + cd;
+    // Gửi kèm lượt hỏi tiền về để đọc trên log Render (3.1.1). Chỉ chữ/số/gạch: không cần mã hoá.
+    char kd[160];
+    int n = snprintf(kd, sizeof kd, "&kd=%d&truoc=%ld", (int)ma, co_rtc ? (long)rtc_phut_chay : -1L);
+    if (cd.length()) {
+      String c = cd; c.replace(" ", "-");
+      snprintf(kd + n, sizeof kd - n, "&cd=%s", c.c_str());
+    }
+    tien_ve_dat_chan_doan(kd);
+    // Core dump cũ nằm lại trên flash qua các lần mất điện; đã đọc thì xoá để lần sau không lẫn.
+    if (loi) esp_core_dump_image_erase();
+    rtc_kiem = 0;
   }
   tu_kd_ma = 0;
 
@@ -675,6 +716,9 @@ void loop() {
 
   // Thay watchdog IDLE1: task tiền về không đi hết một vòng trong 2 phút (mọi timeout của nó
   // ≤ 15 s mỗi lượt) là đứng thật → khởi động lại, lần sau bảng Hệ thống ghi lý do.
+  static uint32_t lan_rtc = 0;
+  if (millis() - lan_rtc > 10000) { lan_rtc = millis(); ghi_rtc(); }
+
   uint32_t nhip = tien_ve_nhip();
   if (nhip && millis() - nhip > 120000UL) {
     Serial.println("[treo] task tien_ve đứng > 2 phút, khởi động lại");

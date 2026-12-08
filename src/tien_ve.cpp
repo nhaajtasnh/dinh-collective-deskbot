@@ -34,14 +34,40 @@ void tien_ve_dong_ket_noi() {   // gọi khi ĐANG giữ tls_khoa (vd. trước 
 
 static void chep(char *dst, size_t n, const char *src);
 
+static char chan_doan[160] = "";
+void tien_ve_dat_chan_doan(const char *kd) { chep(chan_doan, sizeof chan_doan, kd); }
+
+// "&kd=…&up=<phút chạy>&ram=<KB RAM trong trống>&ramn=<thấp nhất từ lúc bật>&lon=<khối lớn nhất>
+// &ps=<KB PSRAM trống>&st=<byte stack tien_ve chưa dùng tới>" — xem RAM có rò dần không.
+static String tham_so_chan_doan() {
+  char s[200];
+  snprintf(s, sizeof s, "%s&up=%lu&ram=%u&ramn=%u&lon=%u&ps=%u&st=%u", chan_doan,
+           (unsigned long)(millis() / 60000),
+           (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
+           (unsigned)(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024),
+           (unsigned)(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024),
+           (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024),
+           (unsigned)uxTaskGetStackHighWaterMark(nullptr));
+  return s;
+}
+
+// Bắt tay TLS mặc định chờ tới 120 giây (NetworkClientSecure) — quá ngưỡng "task tiền về đứng
+// > 2 phút" của loop() nên một lần bắt tay kẹt (Wi-Fi chập chờn) là bo tự khởi động lại.
+static void dat_tls() {
+  if (tls_san) return;
+  tls.useBuiltinCACertBundle();
+  tls.setHandshakeTimeout(20);   // giây
+  tls_san = true;
+}
+
 static int hoi(TrangThai &tt) {
   if (WiFi.status() != WL_CONNECTED) return -1;
-  if (!tls_san) { tls.useBuiltinCACertBundle(); tls_san = true; }
+  dat_tls();
   http.setTimeout(8000);
   http.setReuse(true);
   // ?ra=1: kèm cả khoản tiền ra (2.3.0, sidebot 01/12). Sidebot cũ bỏ qua tham số → chỉ tiền vào.
   // &quay=: màn QR tại quầy (3.0.0) — quầy chọn ở Cài đặt › Quầy (id chỉ có chữ/số/gạch).
-  if (!http.begin(tls, cai_dat.server + "/man-hinh/tien-ve?ra=1&quay=" + cai_dat.quay)) return -2;
+  if (!http.begin(tls, cai_dat.server + "/man-hinh/tien-ve?ra=1&quay=" + cai_dat.quay + tham_so_chan_doan())) return -2;
   http.addHeader("X-Man-Hinh-Token", cai_dat.token);
   int code = http.GET();
   if (code != 200) {
@@ -137,7 +163,7 @@ static void hoi_app(const char *ten, const char *pin, KetQuaApp &kq) {
   memset(&kq, 0, sizeof kq);
   chep(kq.ten, sizeof kq.ten, ten);
   if (WiFi.status() != WL_CONNECTED) { kq.ma = -1; return; }
-  if (!tls_san) { tls.useBuiltinCACertBundle(); tls_san = true; }
+  dat_tls();
   http.setTimeout(15000);
   http.setReuse(true);
   if (!http.begin(tls, cai_dat.server + "/man-hinh/app/" + ten)) { kq.ma = -2; return; }
