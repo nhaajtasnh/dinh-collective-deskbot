@@ -15,7 +15,7 @@ static char loi[128] = "";
 // Bộ CA Mozilla dựng sẵn trong framework (ESP-IDF), thay cho goc_ca.h tự chọn: tải bản mới từ
 // GitHub đi qua github.com rồi chuyển hướng sang máy chủ file của GitHub, và hai nơi này đổi nhà
 // cấp chứng chỉ không báo trước. Bản 1.4/1.5 chỉ mang 9 gốc nên hỏi bản mới lỗi kết nối.
-static void dat_ca(NetworkClientSecure &c) { c.useBuiltinCACertBundle(); }
+static void dat_ca(NetworkClientSecure &c) { c.useBuiltinCACertBundle(); c.setHandshakeTimeout(30); }
 
 // Ghi kèm lý do TLS (nếu có) để lần sau nhìn màn là biết hỏng ở đâu.
 static void ghi_loi(NetworkClientSecure &c, const char *dau, int ma) {

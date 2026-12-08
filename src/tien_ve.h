@@ -42,3 +42,8 @@ void tien_ve_dong_ket_noi();   // đóng kết nối giữ sẵn (gọi khi đan
 int tien_ve_loi(int *lien_tiep = nullptr);
 // millis() lần cuối task tiền về đi hết một vòng (2.7.1: loop() khởi động lại bo nếu đứng quá lâu).
 uint32_t tien_ve_nhip();
+
+// Chẩn đoán gửi kèm mỗi lượt hỏi (3.1.1): sidebot không đọc, nhưng log truy cập trên Render ghi
+// nguyên query → đọc được lý do khởi động lại + RAM theo thời gian mà không cần cầm bo.
+// main.cpp đặt một lần lúc khởi động (chuỗi đã mã hoá URL, chỉ chữ/số/dấu chấm/gạch).
+void tien_ve_dat_chan_doan(const char *kd);

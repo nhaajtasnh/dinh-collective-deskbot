@@ -13,6 +13,7 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 - **Bộ icon thời tiết đúng Widgy**: cần ảnh chụp màn Widgy gốc nếu muốn khớp từng icon.
 
 ### Chờ kiểm trên máy thật
+- 3.1.1 (bo tự reset vài tiếng một lần, Nhật Ánh 08/12): lần reset tới, mở Cài đặt › Hệ thống → dòng Cập nhật phải ghi "lần trước bo …" kèm lý do (mất điện / crash / watchdog / USB…) và "sau XhYY chạy". Claude đọc thêm log Render của sidebot (`kd=`, `truoc=`, `ram=`, `ramn=`) để xem lý do + RAM có tụt dần không, rồi sửa tận gốc.
 - 3.1.0: ở deskbot.local/den đặt 2 bóng Office Light CÙNG tên + CÙNG phòng → màn Đèn còn một ô "Office Light · 2 bóng", chạm bật/tắt cả hai, giữ lâu chỉnh cả hai; trong màn chỉnh chạm "Bóng 1" chỉ bật/tắt bóng đó (giữ lâu = bóng đó nháy). Window Light (Nhật Ánh đã bật LAN Control 05/12): mở app Đèn bấm "Dò lại"; vẫn không ra thì nhập IP của bóng ở ô "Thiếu đèn?" rồi Lưu → ô hiện "đang bật/tắt" là nối được. Ô "xoá" cạnh mỗi đèn bỏ đèn nhập nhầm.
 - 3.0.0 (cần sidebot #335 + matebot #424 deploy trước): lập một đơn chuyển khoản ở /quay hoặc `/order` (Studio) → deskbot bật màn QR trong ~4 giây; quét bằng app ngân hàng ra đúng tài khoản / số tiền / nội dung = mã đơn; tiền về → "Đã nhận tiền" + ting, 6 giây sau về màn chính. Đơn quỹ Như: QR không logo, ghi tên Như; Như bấm xác nhận → "Đã nhận". Đơn tiền mặt: số tiền to. Huỷ đơn → màn tự tắt (≤ 20 giây nếu huỷ trên Discord). Nút "Đóng" tắt hẳn đơn đó. Cài đặt › Quầy: ngày hội chợ thấy tên hội chợ, chọn nó thì đơn Studio không hiện; hết ngày tự về Studio. Cài đặt cuộn được tới "Hệ thống".
 - Đã kiểm xong (Nhật Ánh 04/12/2026): toàn bộ mục 2.0.4 → 2.9.0 (app Lịch, bấm số một ký tự, app Đèn đứng yên, không còn báo watchdog, thẻ tiền ra, chấm Hệ thống, đèn theo phòng, Wi-Fi…).
@@ -24,6 +25,13 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 - Bấm "Huỷ, giữ Wi-Fi cũ" ở màn cài Wi-Fi = khởi động lại có chủ ý (tắt Wi-Fi riêng deskbot-XXXX).
 - Task mạng chạy CPU1. Watchdog của Arduino-ESP32 3.x/4.x canh IDLE CẢ HAI lõi (ghi chú cũ "chỉ IDLE0" sai); từ 2.7.1 bo tự bỏ IDLE1 khỏi watchdog lúc khởi động vì `Stream::timedRead()` (HTTPClient đọc header/chunk) quay bận không nhường CPU tới hết timeout — thay bằng `tien_ve_nhip()`: task tiền về đứng > 2 phút thì loop() khởi động lại bo; bộ đệm VÀ mọi cấp phát của LVGL nằm PSRAM (`src/lv_bo_nho.c`, từ 2.1.1) — Mbed TLS cần RAM trong; thêm màn LVGL bằng malloc thường từng làm bo mất kết nối (2.1.0).
 - App Quỹ/Đơn hàng/Hoá đơn hỏi `/man-hinh/app/<ten>` bằng CHÍNH task + kết nối TLS của tiền về (không mở phiên TLS thứ hai); dữ liệu app là mảng char trong PSRAM, JsonDocument cấp phát PSRAM. Mã PIN Quỹ chỉ kiểm ở sidebot (repo công khai), bo không lưu mã vào flash: chỉ giữ trong RAM 2 phút kể từ lần dùng cuối (2.4.0).
+
+## [3.1.1] — 08/12/2026
+
+- **Tìm nguyên nhân bo tự reset vài tiếng một lần** (Nhật Ánh 08/12). Log Render 08/12: bo hỏi đều 4 giây tới 16:52:16 rồi im 48 giây, 16:53:04 hỏi lại + nghỉ 15 giây (lượt hỏi bản mới lúc bật) → bo khởi động lại thật, nhưng KHÔNG phải ngưỡng "tiền về đứng > 2 phút" (chỉ im ~30 giây trước khi khởi động). Bản cũ chỉ ghi lý do khi crash/watchdog/sụt nguồn; mất điện, cổng USB reset, nút EN… thì Hệ thống im lặng.
+- Giờ **lý do nào cũng ghi** ở dòng Cập nhật (Cài đặt › Hệ thống), kèm **thời gian đã chạy + RAM trong thấp nhất** của lần trước (RAM RTC, ghi mỗi 10 giây; mất điện thì không có). Core dump đọc xong thì xoá để lần sau không lẫn dump cũ.
+- **Chẩn đoán gửi kèm lượt hỏi tiền về**: `&kd=<mã esp_reset_reason>&truoc=<phút chạy lần trước>&cd=<task/pc/bt nếu crash>&up=&ram=&ramn=&lon=&ps=&st=` — sidebot bỏ qua, log truy cập Render ghi lại, đọc được mà không cần cầm bo.
+- Bắt tay TLS tối đa 20 giây (hỏi tiền về) / 30 giây (GitHub) thay vì 120 giây mặc định — một lần bắt tay kẹt không còn vượt ngưỡng 2 phút làm bo tự khởi động lại.
 
 ## [3.1.0] — 05/12/2026
 
