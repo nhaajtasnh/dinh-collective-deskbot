@@ -13,9 +13,9 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 - **Bộ icon thời tiết đúng Widgy**: cần ảnh chụp màn Widgy gốc nếu muốn khớp từng icon.
 
 ### Chờ kiểm trên máy thật
-- 3.1.1 (bo tự reset vài tiếng một lần, Nhật Ánh 08/12): lần reset tới, mở Cài đặt › Hệ thống → dòng Cập nhật phải ghi "lần trước bo …" kèm lý do (mất điện / crash / watchdog / USB…) và "sau XhYY chạy". Claude đọc thêm log Render của sidebot (`kd=`, `truoc=`, `ram=`, `ramn=`) để xem lý do + RAM có tụt dần không, rồi sửa tận gốc.
 - 3.1.0: ở deskbot.local/den đặt 2 bóng Office Light CÙNG tên + CÙNG phòng → màn Đèn còn một ô "Office Light · 2 bóng", chạm bật/tắt cả hai, giữ lâu chỉnh cả hai; trong màn chỉnh chạm "Bóng 1" chỉ bật/tắt bóng đó (giữ lâu = bóng đó nháy). Window Light (Nhật Ánh đã bật LAN Control 05/12): mở app Đèn bấm "Dò lại"; vẫn không ra thì nhập IP của bóng ở ô "Thiếu đèn?" rồi Lưu → ô hiện "đang bật/tắt" là nối được. Ô "xoá" cạnh mỗi đèn bỏ đèn nhập nhầm.
 - 3.0.0 (cần sidebot #335 + matebot #424 deploy trước): lập một đơn chuyển khoản ở /quay hoặc `/order` (Studio) → deskbot bật màn QR trong ~4 giây; quét bằng app ngân hàng ra đúng tài khoản / số tiền / nội dung = mã đơn; tiền về → "Đã nhận tiền" + ting, 6 giây sau về màn chính. Đơn quỹ Như: QR không logo, ghi tên Như; Như bấm xác nhận → "Đã nhận". Đơn tiền mặt: số tiền to. Huỷ đơn → màn tự tắt (≤ 20 giây nếu huỷ trên Discord). Nút "Đóng" tắt hẳn đơn đó. Cài đặt › Quầy: ngày hội chợ thấy tên hội chợ, chọn nó thì đơn Studio không hiện; hết ngày tự về Studio. Cài đặt cuộn được tới "Hệ thống".
+- Đã kiểm xong 3.1.1 (10/12/2026): bo chạy liền 10h50 không tự reset, RAM trong đứng yên (~84 → 77 KB); lần khởi động 22:03 có ghi "mất điện" đúng lúc Nhật Ánh rút nguồn. Lần sau nếu còn reset: đọc `kd=`/`truoc=` trên log Render trước.
 - Đã kiểm xong (Nhật Ánh 04/12/2026): toàn bộ mục 2.0.4 → 2.9.0 (app Lịch, bấm số một ký tự, app Đèn đứng yên, không còn báo watchdog, thẻ tiền ra, chấm Hệ thống, đèn theo phòng, Wi-Fi…).
 
 ### Ghi chú kỹ thuật (đừng đổi)
