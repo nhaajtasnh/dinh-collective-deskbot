@@ -13,6 +13,7 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 - **Bộ icon thời tiết đúng Widgy**: cần ảnh chụp màn Widgy gốc nếu muốn khớp từng icon.
 
 ### Chờ kiểm trên máy thật
+- 3.1.2: Cài đặt › Wi-Fi › `[ qr setup ]` → vào trang 192.168.4.1: ô mật khẩu Wi-Fi và token để TRỐNG (ghi "Đã lưu — để trống nếu giữ nguyên"), xem nguồn trang cũng không thấy token. Bấm Lưu luôn không sửa gì → bo khởi động lại và vẫn vào Wi-Fi, vẫn hiện tiền về. Thử sửa ô server rồi Lưu mà để trống token → báo "Thiếu token".
 - 3.1.0: ở deskbot.local/den đặt 2 bóng Office Light CÙNG tên + CÙNG phòng → màn Đèn còn một ô "Office Light · 2 bóng", chạm bật/tắt cả hai, giữ lâu chỉnh cả hai; trong màn chỉnh chạm "Bóng 1" chỉ bật/tắt bóng đó (giữ lâu = bóng đó nháy). Window Light (Nhật Ánh đã bật LAN Control 05/12): mở app Đèn bấm "Dò lại"; vẫn không ra thì nhập IP của bóng ở ô "Thiếu đèn?" rồi Lưu → ô hiện "đang bật/tắt" là nối được. Ô "xoá" cạnh mỗi đèn bỏ đèn nhập nhầm.
 - 3.0.0 (cần sidebot #335 + matebot #424 deploy trước): lập một đơn chuyển khoản ở /quay hoặc `/order` (Studio) → deskbot bật màn QR trong ~4 giây; quét bằng app ngân hàng ra đúng tài khoản / số tiền / nội dung = mã đơn; tiền về → "Đã nhận tiền" + ting, 6 giây sau về màn chính. Đơn quỹ Như: QR không logo, ghi tên Như; Như bấm xác nhận → "Đã nhận". Đơn tiền mặt: số tiền to. Huỷ đơn → màn tự tắt (≤ 20 giây nếu huỷ trên Discord). Nút "Đóng" tắt hẳn đơn đó. Cài đặt › Quầy: ngày hội chợ thấy tên hội chợ, chọn nó thì đơn Studio không hiện; hết ngày tự về Studio. Cài đặt cuộn được tới "Hệ thống".
 - Đã kiểm xong 3.1.1 (10/12/2026): bo chạy liền 10h50 không tự reset, RAM trong đứng yên (~84 → 77 KB); lần khởi động 22:03 có ghi "mất điện" đúng lúc Nhật Ánh rút nguồn. Lần sau nếu còn reset: đọc `kd=`/`truoc=` trên log Render trước.
@@ -25,6 +26,12 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 - Bấm "Huỷ, giữ Wi-Fi cũ" ở màn cài Wi-Fi = khởi động lại có chủ ý (tắt Wi-Fi riêng deskbot-XXXX).
 - Task mạng chạy CPU1. Watchdog của Arduino-ESP32 3.x/4.x canh IDLE CẢ HAI lõi (ghi chú cũ "chỉ IDLE0" sai); từ 2.7.1 bo tự bỏ IDLE1 khỏi watchdog lúc khởi động vì `Stream::timedRead()` (HTTPClient đọc header/chunk) quay bận không nhường CPU tới hết timeout — thay bằng `tien_ve_nhip()`: task tiền về đứng > 2 phút thì loop() khởi động lại bo; bộ đệm VÀ mọi cấp phát của LVGL nằm PSRAM (`src/lv_bo_nho.c`, từ 2.1.1) — Mbed TLS cần RAM trong; thêm màn LVGL bằng malloc thường từng làm bo mất kết nối (2.1.0).
 - App Quỹ/Đơn hàng/Hoá đơn hỏi `/man-hinh/app/<ten>` bằng CHÍNH task + kết nối TLS của tiền về (không mở phiên TLS thứ hai); dữ liệu app là mảng char trong PSRAM, JsonDocument cấp phát PSRAM. Mã PIN Quỹ chỉ kiểm ở sidebot (repo công khai), bo không lưu mã vào flash: chỉ giữ trong RAM 2 phút kể từ lần dùng cuối (2.4.0).
+
+## [3.1.2] — 12/12/2026
+
+- **Trang cài đặt không còn lộ token và mật khẩu Wi-Fi** (Nhật Ánh 12/12 hỏi rủi ro nếu mất deskbot). Trang 192.168.4.1 mở được từ Cài đặt › Wi-Fi › `[ qr setup ]` mà không cần mã, và trước đây điền sẵn token + mật khẩu Wi-Fi vào HTML — ai đứng trước màn cũng đọc được. Giờ hai ô đó luôn trống, để trống = giữ cái đã lưu.
+- **Đổi địa chỉ server thì bắt nhập lại token**: không thì người đứng trước màn trỏ bo về server của họ là bo tự gửi token sang.
+- Còn lại (chấp nhận): NVS không mã hoá, cắm USB vẫn đọc được bộ nhớ. Bật flash encryption/secure boot là đốt eFuse không đảo được và OTA phải ký — không làm. Mất máy: đổi `MAN_HINH_TOKEN` + `MAN_HINH_PIN` trên Render, đổi mật khẩu Wi-Fi Studio; không cần nạp lại firmware (token nằm trong NVS).
 
 ## [3.1.1] — 08/12/2026
 
