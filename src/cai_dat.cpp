@@ -153,23 +153,42 @@ static void trang_chinh() {
     for (int i = 0; i < cai_dat.n_wifi; i++) h += (i ? ", " : " ") + thoat(cai_dat.ds_ten[i]);
     h += F(". Nhập mạng mới để thêm (tối đa 4), mạng cũ nhất bị bỏ.</small></p>");
   }
-  h += F("<label>Mật khẩu Wi-Fi</label><input name=pass type=password value=\"");
-  h += thoat(cai_dat.wifi_mk) + "\">";
-  h += F("<label>Token màn hình</label><input name=token required value=\"");
-  h += thoat(cai_dat.token) + "\">";
+  // Mật khẩu Wi-Fi và token KHÔNG BAO GIỜ gửi ngược ra trang (3.1.2): trang này mở được từ
+  // Cài đặt › Wi-Fi mà không cần mã, ai đứng trước màn cũng vào được. Để trống = giữ cái đã lưu.
+  bool co_token = cai_dat.token.length() > 0;
+  h += F("<label>Mật khẩu Wi-Fi</label><input name=pass type=password autocomplete=off placeholder=\"");
+  h += cai_dat.wifi_mk.length() ? F("Đã lưu — để trống nếu giữ nguyên") : F("");
+  h += F("\"><label>Token màn hình</label><input name=token type=password autocomplete=off ");
+  h += co_token ? F("placeholder=\"Đã lưu — để trống nếu giữ nguyên\">") : F("required>");
   h += F("<label>Địa chỉ server</label><input name=server required placeholder=\"https://…\" value=\"");
   h += thoat(cai_dat.server) + "\">";
+  if (co_token) h += F("<p><small>Đổi địa chỉ server thì phải nhập lại token.</small></p>");
   h += F("<button>Lưu và khởi động lại</button></form><p><small>Phiên bản " PHIEN_BAN "</small></p>");
   web.send(200, "text/html; charset=utf-8", h);
 }
 
 static void luu() {
-  cai_dat.token    = web.arg("token");
+  String token = web.arg("token");
+  token.trim();
   String s = web.arg("server");
   s.trim();
   while (s.endsWith("/")) s.remove(s.length() - 1);
-  cai_dat.server = s.length() ? s : String(SERVER_MAC_DINH);
-  cai_dat_wifi_them(web.arg("ssid"), web.arg("pass"));   // thêm vào danh sách, chọn làm mạng chính, lưu
+  if (!s.length()) s = SERVER_MAC_DINH;
+  // Token đi theo server: đổi server mà giữ token cũ thì bo sẽ gửi token cho máy lạ
+  // (người đứng trước màn trỏ bo về server của họ là lấy được token).
+  if (token.isEmpty() && (cai_dat.token.isEmpty() || s != cai_dat.server)) {
+    web.send(400, "text/html; charset=utf-8",
+             "<meta charset=utf-8><h2>Thiếu token</h2><p>Đổi địa chỉ server (hoặc lần cài đầu) thì phải nhập token. "
+             "<a href=/>Quay lại</a></p>");
+    return;
+  }
+  if (token.length()) cai_dat.token = token;
+  cai_dat.server = s;
+  // Để trống mật khẩu với mạng đã lưu = giữ mật khẩu cũ (trang không còn điền sẵn).
+  String ten = web.arg("ssid"), mk = web.arg("pass");
+  if (mk.isEmpty())
+    for (int i = 0; i < cai_dat.n_wifi; i++) if (cai_dat.ds_ten[i] == ten) mk = cai_dat.ds_mk[i];
+  cai_dat_wifi_them(ten, mk);   // thêm vào danh sách, chọn làm mạng chính, lưu
   web.send(200, "text/html; charset=utf-8",
            "<meta charset=utf-8><h2>Đã lưu ✓</h2><p>Màn hình đang khởi động lại và vào Wi-Fi Studio.</p>");
   da_luu = true;
