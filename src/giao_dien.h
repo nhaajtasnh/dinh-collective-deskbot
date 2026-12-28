@@ -8,7 +8,8 @@ void gd_cap_nhat(const TrangThai &tt, int moi_idx);  // moi_idx >= 0: nháy kho�
 void gd_trang_thai_mang(bool ok, const char *chu);
 void gd_bao_loi_cho(const char *chu);              // lỗi khi chưa lấy được lần nào
 void gd_dat_chan(const char *chu);              // dòng chẩn đoán nhạt cạnh tag "x lượt"
-void gd_tick();                                  // gọi trong loop: tắt nháy, v.v.
+void gd_tick();
+void gd_toast(const char *chu, uint32_t ms = 2000);   // dải chữ nhỏ dưới màn chính (3.2.0 công khai)                                  // gọi trong loop: tắt nháy, v.v.
 // Bảng thông tin (chạm vào màn để mở).
 struct ThongTin { String ip, wifi, server, codec, cam_ung, chup, chup_ngan, chup_ma, cap_nhat; int rssi; };
 // Màn chờ dùng cho lúc đang cập nhật (vẽ ngay, không đợi vòng lặp).

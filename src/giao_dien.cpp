@@ -196,11 +196,12 @@ static lv_obj_t *vien(lv_obj_t *cha, int x, int y, int w, int h, lv_event_cb_t c
   return o;
 }
 
-static void toast(const char *chu) {
+void gd_toast(const char *chu, uint32_t ms) {
   lv_label_set_text(l_toast, chu);
   lv_obj_remove_flag(l_toast, LV_OBJ_FLAG_HIDDEN);
-  het_toast = millis() + 2000;
+  het_toast = millis() + ms;
 }
+static void toast(const char *chu) { gd_toast(chu, 2000); }
 
 static void mo_tt(lv_event_t *) { lv_obj_remove_flag(bang_tt, LV_OBJ_FLAG_HIDDEN); }
 static void dong_tt(lv_event_t *) { lv_obj_add_flag(bang_tt, LV_OBJ_FLAG_HIDDEN); }

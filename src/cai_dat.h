@@ -13,6 +13,9 @@ struct CaiDat {
   // Màn QR tại quầy (3.0.0): "studio" hoặc id trang DC_Events của hội chợ (khoá NVS "quay").
   // Bo chỉ hiện QR của đơn lập ở quầy này. Hội chợ hết ngày thì sidebot tự coi là Studio.
   String quay = "studio";
+  // Tự in nhãn vận đơn (3.2.0): IP máy tem trong Wi-Fi Studio (khoá NVS "may_in"), trống = tắt.
+  // Đặt ở deskbot.local/may-in. Đọc/ghi từ task khác qua may_in.h, không đọc thẳng.
+  String may_in;
 };
 #define WIFI_TOI_DA 4
 

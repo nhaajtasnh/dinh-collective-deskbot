@@ -13,6 +13,7 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 - **Bộ icon thời tiết đúng Widgy**: cần ảnh chụp màn Widgy gốc nếu muốn khớp từng icon.
 
 ### Chờ kiểm trên máy thật
+- 3.2.0 (cần sidebot + matebot bản 28/12 deploy trước): mở deskbot.local/may-in, nhập mã PIN, điền IP máy tem `192.168.1.32`, bấm "Lưu và in thử" → máy in một tờ "DESKBOT IN THU" + giờ; dưới màn chính hiện "Đã in thử". Rồi lên một vận đơn thật → trong ~5 giây máy in nhãn Đình, màn báo "Đã in tem DH…". Tắt máy in rồi lên vận đơn → màn báo "Chưa in được tem…", 3 lần hỏng thì #bot-status có thẻ 🖨️.
 - 3.1.2: Cài đặt › Wi-Fi › `[ qr setup ]` → vào trang 192.168.4.1: ô mật khẩu Wi-Fi và token để TRỐNG (ghi "Đã lưu — để trống nếu giữ nguyên"), xem nguồn trang cũng không thấy token. Bấm Lưu luôn không sửa gì → bo khởi động lại và vẫn vào Wi-Fi, vẫn hiện tiền về. Thử sửa ô server rồi Lưu mà để trống token → báo "Thiếu token".
 - 3.1.0: ở deskbot.local/den đặt 2 bóng Office Light CÙNG tên + CÙNG phòng → màn Đèn còn một ô "Office Light · 2 bóng", chạm bật/tắt cả hai, giữ lâu chỉnh cả hai; trong màn chỉnh chạm "Bóng 1" chỉ bật/tắt bóng đó (giữ lâu = bóng đó nháy). Window Light (Nhật Ánh đã bật LAN Control 05/12): mở app Đèn bấm "Dò lại"; vẫn không ra thì nhập IP của bóng ở ô "Thiếu đèn?" rồi Lưu → ô hiện "đang bật/tắt" là nối được. Ô "xoá" cạnh mỗi đèn bỏ đèn nhập nhầm.
 - 3.0.0 (cần sidebot #335 + matebot #424 deploy trước): lập một đơn chuyển khoản ở /quay hoặc `/order` (Studio) → deskbot bật màn QR trong ~4 giây; quét bằng app ngân hàng ra đúng tài khoản / số tiền / nội dung = mã đơn; tiền về → "Đã nhận tiền" + ting, 6 giây sau về màn chính. Đơn quỹ Như: QR không logo, ghi tên Như; Như bấm xác nhận → "Đã nhận". Đơn tiền mặt: số tiền to. Huỷ đơn → màn tự tắt (≤ 20 giây nếu huỷ trên Discord). Nút "Đóng" tắt hẳn đơn đó. Cài đặt › Quầy: ngày hội chợ thấy tên hội chợ, chọn nó thì đơn Studio không hiện; hết ngày tự về Studio. Cài đặt cuộn được tới "Hệ thống".
@@ -20,12 +21,19 @@ trước; ra bản thì chuyển mục đã xong xuống một mục `## [x.y.z]
 - Đã kiểm xong (Nhật Ánh 04/12/2026): toàn bộ mục 2.0.4 → 2.9.0 (app Lịch, bấm số một ký tự, app Đèn đứng yên, không còn báo watchdog, thẻ tiền ra, chấm Hệ thống, đèn theo phòng, Wi-Fi…).
 
 ### Ghi chú kỹ thuật (đừng đổi)
+- Tự in nhãn (3.2.0): IP máy tem ở NVS `manhinh` khoá `may_in`; task tiền về đọc qua `may_in_ip()` (mutex), không đọc thẳng `cai_dat.may_in`. Lệnh in tải bằng CHÍNH phiên TLS của tiền về, vào PSRAM; gửi máy in là TCP thường (không cần `tls_khoa`), giữ kết nối 2 s sau khi gửi hết. Đừng dò cả mạng tìm cổng 9100: máy Brother MFC_L2700DW ở Studio cũng nghe cổng đó.
 - Đèn Yeelight chỉ điều khiển được khi deskbot và đèn CÙNG mạng LAN (SSDP multicast + TCP 55443); khác Wi-Fi thì phải chuyển deskbot (Cài đặt › Wi-Fi). Đèn giới hạn ~60 lệnh/phút: thanh sáng gửi ≤ 2,5 lệnh/giây.
 - NVS `manhinh`: `ssid`/`pass` vẫn là mạng đang dùng; danh sách Wi-Fi ở `w0..w3`/`k0..k3`; đèn ở `den_ds` (id, ip, phòng, có màu, có ct, tên; tách bằng tab) + `den_phong` (mỗi dòng một phòng) từ 2.5.0; khoá `den_ip`/`den_mau`/`den_ct` của 2.2.0 bỏ. Tên phòng/đèn trong Apple Home nằm ở iCloud, bo không đọc được — đặt lại ở deskbot.local/den.
 - Đường dẫn `/man-hinh/tien-ve` + header `X-Man-Hinh-Token` (sidebot) và ngăn NVS `manhinh` giữ tên cũ có chủ ý: đổi thì bo mất kết nối / quên cài đặt.
 - Bấm "Huỷ, giữ Wi-Fi cũ" ở màn cài Wi-Fi = khởi động lại có chủ ý (tắt Wi-Fi riêng deskbot-XXXX).
 - Task mạng chạy CPU1. Watchdog của Arduino-ESP32 3.x/4.x canh IDLE CẢ HAI lõi (ghi chú cũ "chỉ IDLE0" sai); từ 2.7.1 bo tự bỏ IDLE1 khỏi watchdog lúc khởi động vì `Stream::timedRead()` (HTTPClient đọc header/chunk) quay bận không nhường CPU tới hết timeout — thay bằng `tien_ve_nhip()`: task tiền về đứng > 2 phút thì loop() khởi động lại bo; bộ đệm VÀ mọi cấp phát của LVGL nằm PSRAM (`src/lv_bo_nho.c`, từ 2.1.1) — Mbed TLS cần RAM trong; thêm màn LVGL bằng malloc thường từng làm bo mất kết nối (2.1.0).
 - App Quỹ/Đơn hàng/Hoá đơn hỏi `/man-hinh/app/<ten>` bằng CHÍNH task + kết nối TLS của tiền về (không mở phiên TLS thứ hai); dữ liệu app là mảng char trong PSRAM, JsonDocument cấp phát PSRAM. Mã PIN Quỹ chỉ kiểm ở sidebot (repo công khai), bo không lưu mã vào flash: chỉ giữ trong RAM 2 phút kể từ lần dùng cuối (2.4.0).
+
+## [3.2.0] — 28/12/2026
+### Added — tự in nhãn vận đơn ra máy tem WiFi
+- Nhật Ánh: lên vận đơn xong thì tự in tem. Máy Xprinter XP-D465B ở Studio vào Wi-Fi, nghe lệnh TSPL ở cổng 9100. Bo đã đặt IP máy in thì hỏi tiền về kèm `&in=1`; sidebot trả khoá `in` → bo tải `GET /man-hinh/in/<id>` (lệnh in dựng sẵn) → chép sang `<ip>:9100` → báo `POST /man-hinh/in/<id>/xong`. In xong / hỏng hiện một dòng dưới màn chính (`gd_toast`).
+- Trang mới `deskbot.local/may-in` (mã PIN như /den): ô IP máy tem (trống = tắt), nút "Lưu và in thử". IP KHÔNG nằm trong firmware.
+- Code: `src/may_in.cpp`, phần in trong `src/tien_ve.cpp`.
 
 ## [3.1.2] — 12/12/2026
 

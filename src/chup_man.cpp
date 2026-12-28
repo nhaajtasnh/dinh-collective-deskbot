@@ -7,6 +7,7 @@
 #include <lvgl.h>
 #include "esp_heap_caps.h"
 #include "den.h"
+#include "may_in.h"
 
 static WebServer web(80);
 static bool dang_chay = false;
@@ -195,6 +196,44 @@ static void nhay_den() {
   web.send(204);
 }
 
+// ── Trang /may-in (3.2.0): IP máy tem cho tự in nhãn vận đơn + nút In thử ──
+static void trang_may_in() {
+  if (!dung_ma()) { form_ma(web.hasArg("k") ? "Sai mã." : ""); return; }
+  char ip[16];
+  may_in_ip(ip, sizeof ip);
+  String h = F("<!doctype html><html lang=vi><meta charset=utf-8>"
+    "<meta name=viewport content='width=device-width,initial-scale=1'><title>Máy in · deskbot</title>"
+    "<style>body{margin:0;padding:24px;font:16px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;"
+    "color:#37352f;max-width:640px}h1{font-size:24px;margin:0 0 4px}p{color:#6f6e69;font-size:14px;margin:8px 0}"
+    "input{font:inherit;padding:8px;border:1px solid rgba(55,53,47,.16);border-radius:6px;width:12em}"
+    "button{font:600 15px/1 inherit;padding:10px 14px;border-radius:6px;border:0;background:#1f74c9;color:#fff;"
+    "cursor:pointer;margin:8px 8px 0 0}button.p{background:#fff;color:#37352f;border:1px solid rgba(55,53,47,.16)}"
+    ".ok{color:#3a7553}.loi{color:#c4554d}</style><h1>Máy in nhãn · deskbot</h1>"
+    "<p>Lên vận đơn xong, deskbot tự gửi nhãn Đình sang máy tem qua Wi-Fi Studio (cổng 9100). "
+    "Nhập IP máy tem (đã cố định trong router). Để trống = tắt tự in.</p>");
+  if (web.hasArg("ok")) h += F("<p class=ok>Đã lưu.</p>");
+  if (web.hasArg("sai")) h += F("<p class=loi>IP không đúng dạng (vd. 192.168.1.32).</p>");
+  if (web.hasArg("thu")) h += F("<p>Đã gửi lệnh in thử, vài giây nữa máy sẽ in. Tải lại trang để xem kết quả.</p>");
+  h += F("<form method=post action=/may-in/luu><input type=hidden name=k value=");
+  h += lay_ma();
+  h += F("><input name=ip inputmode=decimal placeholder='192.168.1.32' value=\"");
+  h += thoat(ip);
+  h += F("\"><br><button>Lưu</button><button class=p name=thu value=1>Lưu và in thử</button></form><p>Lần in gần nhất: ");
+  String lc = may_in_lan_cuoi();
+  h += lc.length() ? thoat(lc.c_str()) : String(F("chưa có"));
+  h += F("</p></html>");
+  web.send(200, "text/html; charset=utf-8", h);
+}
+
+static void luu_may_in() {
+  if (!dung_ma()) { web.send(403, "text/plain", "Sai ma"); return; }
+  bool ok = may_in_dat_ip(web.arg("ip"));
+  bool thu = ok && web.hasArg("thu") && may_in_co();
+  if (thu) may_in_xin_thu();
+  web.sendHeader("Location", String("/may-in?") + (ok ? (thu ? "thu=1" : "ok=1") : "sai=1") + "&k=" + lay_ma());
+  web.send(303);
+}
+
 void chup_man_bat() {
   if (dang_chay || WiFi.status() != WL_CONNECTED) return;
   MDNS.begin("deskbot");
@@ -204,6 +243,8 @@ void chup_man_bat() {
   web.on("/den", HTTP_GET, trang_den);
   web.on("/den/luu", HTTP_POST, luu_den);
   web.on("/den/nhay", HTTP_GET, nhay_den);
+  web.on("/may-in", HTTP_GET, trang_may_in);
+  web.on("/may-in/luu", HTTP_POST, luu_may_in);
   web.begin();
   dang_chay = true;
 }
