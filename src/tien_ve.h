@@ -27,6 +27,9 @@ struct TrangThai {
   int n_quay = 0;
   char quay_id[40] = "", quay_ten[48] = "";   // quầy sidebot đang dùng cho bo (hội chợ hết → Studio)
   QrDon qr = {};                               // qr.ma rỗng = không có đơn chờ
+  // Tự in nhãn vận đơn (3.2.0): chỉ khi bo đã đặt IP máy in (gửi `&in=1`). in_id rỗng = không có.
+  char in_id[16] = "", in_ma[24] = "";
+  uint32_t in_byte = 0;
 };
 
 // Chạy một task nền hỏi server mỗi HOI_MOI_MS. Không chặn giao diện.

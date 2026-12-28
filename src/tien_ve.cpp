@@ -4,6 +4,7 @@
 #include "esp_heap_caps.h"
 #include "cai_dat.h"
 #include "cau_hinh.h"
+#include "may_in.h"
 #include <WiFi.h>
 #include <HTTPClient.h>
 #include <NetworkClientSecure.h>
@@ -67,7 +68,9 @@ static int hoi(TrangThai &tt) {
   http.setReuse(true);
   // ?ra=1: kèm cả khoản tiền ra (2.3.0, sidebot 01/12). Sidebot cũ bỏ qua tham số → chỉ tiền vào.
   // &quay=: màn QR tại quầy (3.0.0) — quầy chọn ở Cài đặt › Quầy (id chỉ có chữ/số/gạch).
-  if (!http.begin(tls, cai_dat.server + "/man-hinh/tien-ve?ra=1&quay=" + cai_dat.quay + tham_so_chan_doan())) return -2;
+  // &in=1: tự in nhãn vận đơn (3.2.0) — chỉ bo đã đặt IP máy in mới nhận việc in.
+  if (!http.begin(tls, cai_dat.server + "/man-hinh/tien-ve?ra=1&quay=" + cai_dat.quay +
+                           (may_in_co() ? "&in=1" : "") + tham_so_chan_doan())) return -2;
   http.addHeader("X-Man-Hinh-Token", cai_dat.token);
   int code = http.GET();
   if (code != 200) {
@@ -132,7 +135,105 @@ static int hoi(TrangThai &tt) {
     tt.qr.tien_mat = q["tien_mat"] | false;
     tt.qr.con_giay = q["con_giay"] | 0;
   }
+  if (doc["in"].is<JsonObject>()) {
+    chep(tt.in_id, sizeof tt.in_id, doc["in"]["id"] | "");
+    chep(tt.in_ma, sizeof tt.in_ma, doc["in"]["ma"] | "");
+    tt.in_byte = doc["in"]["byte"] | 0;
+  }
   return 0;
+}
+
+// ── Tự in nhãn vận đơn (3.2.0, 28/12/2026) ───────────────────────────────────
+// Lượt hỏi trả khoá `in` → tải lệnh TSPL (`GET /man-hinh/in/<id>`, cùng phiên TLS giữ sẵn —
+// không mở phiên thứ hai) vào PSRAM → chép sang máy in <ip>:9100 (TCP thường, không cần
+// tls_khoa) → báo `POST /man-hinh/in/<id>/xong`. Hỏng ở đâu cũng báo `ok:false`; sidebot đưa lại
+// sau 60 s, hỏng 3 lần thì thôi và báo #bot-status.
+#define IN_TOI_DA (640 * 1024)        // 4 tờ × 120 KB + phần lệnh, dư
+static char da_in_id[16] = "";        // in xong mà báo lỗi mạng → lượt sau chỉ báo lại, không in lại
+
+static int tai_lenh_in(const char *id, uint8_t *b, uint32_t n) {
+  if (WiFi.status() != WL_CONNECTED) return -1;
+  dat_tls();
+  http.setTimeout(15000);
+  http.setReuse(true);
+  if (!http.begin(tls, cai_dat.server + "/man-hinh/in/" + id)) return -2;
+  http.addHeader("X-Man-Hinh-Token", cai_dat.token);
+  int code = http.GET();
+  if (code < 0) { http.end(); tls.stop(); return -3; }
+  if (code != 200 || http.getSize() != (int)n) { http.getString(); http.end(); return code == 200 ? -5 : code; }
+  NetworkClient *st = http.getStreamPtr();
+  uint32_t co = 0, bd = millis();
+  while (co < n && millis() - bd < 30000) {
+    nhip = millis();
+    int k = st->available();
+    if (k <= 0) { if (!http.connected()) break; delay(5); continue; }
+    co += st->readBytes(b + co, min<uint32_t>(n - co, (uint32_t)k));
+  }
+  http.end();
+  if (co != n) { tls.stop(); return -6; }
+  return 0;
+}
+
+static void bao_in_xong(const char *id, bool ok, const String &loi) {
+  if (WiFi.status() != WL_CONNECTED) return;
+  dat_tls();
+  http.setTimeout(8000);
+  http.setReuse(true);
+  if (!http.begin(tls, cai_dat.server + "/man-hinh/in/" + id + "/xong")) return;
+  http.addHeader("X-Man-Hinh-Token", cai_dat.token);
+  http.addHeader("Content-Type", "application/json");
+  JsonDocument d;
+  d["ok"] = ok;
+  if (!ok) d["loi"] = loi;
+  String body;
+  serializeJson(d, body);
+  int code = http.POST(body);
+  if (code < 0) { http.end(); tls.stop(); return; }
+  http.getString();
+  http.end();
+}
+
+static void in_nhan(const TrangThai &tt) {
+  char b_chu[64];
+  if (strcmp(da_in_id, tt.in_id) == 0) {             // đã in rồi, chỉ là lần báo trước hỏng
+    tls_khoa(); bao_in_xong(tt.in_id, true, ""); tls_mo();
+    return;
+  }
+  String loi;
+  if (tt.in_byte == 0 || tt.in_byte > IN_TOI_DA) loi = "lệnh in cỡ lạ";
+  uint8_t *b = loi.isEmpty() ? (uint8_t *)heap_caps_malloc(tt.in_byte, MALLOC_CAP_SPIRAM) : nullptr;
+  if (loi.isEmpty() && !b) loi = "hết PSRAM";
+  if (loi.isEmpty()) {
+    tls_khoa();
+    int r = tai_lenh_in(tt.in_id, b, tt.in_byte);
+    tls_mo();
+    if (r == 404) { heap_caps_free(b); return; }      // việc đã bị thay / huỷ: thôi
+    if (r != 0) loi = "tải lệnh in lỗi " + String(r);
+    else loi = may_in_gui(b, tt.in_byte);
+    nhip = millis();
+  }
+  if (b) heap_caps_free(b);
+  bool ok = loi.isEmpty();
+  if (ok) strlcpy(da_in_id, tt.in_id, sizeof da_in_id);
+  tls_khoa();
+  bao_in_xong(tt.in_id, ok, loi);
+  tls_mo();
+  if (ok) snprintf(b_chu, sizeof b_chu, "Đã in tem %s", tt.in_ma);
+  else snprintf(b_chu, sizeof b_chu, "Chưa in được tem %s: %s", tt.in_ma, loi.c_str());
+  may_in_ghi_ket_qua(b_chu, ok);
+}
+
+static void in_thu() {
+  struct tm t;
+  char gio[24] = "--:--";
+  if (getLocalTime(&t, 0)) strftime(gio, sizeof gio, "%H:%M %d/%m/%Y", &t);
+  char lenh[320];
+  int n = snprintf(lenh, sizeof lenh,
+                   "SIZE 100 mm,150 mm\r\nGAP 2 mm,0\r\nDIRECTION 1\r\nCLS\r\n"
+                   "TEXT 60,80,\"4\",0,1,1,\"DESKBOT IN THU\"\r\n"
+                   "TEXT 60,160,\"3\",0,1,1,\"%s\"\r\nBOX 40,40,760,240,4\r\nPRINT 1\r\n", gio);
+  String loi = may_in_gui((const uint8_t *)lenh, (size_t)n);
+  may_in_ghi_ket_qua(loi.isEmpty() ? "Đã in thử" : ("In thử lỗi: " + loi).c_str(), loi.isEmpty());
 }
 
 // ── App Quỹ / Đơn hàng / Hoá đơn (2.1.0) ─────────────────────────────────────
@@ -247,6 +348,8 @@ static void task(void *) {
       memset(pin, 0, sizeof pin);
     }
 
+    if (may_in_lay_xin_thu()) in_thu();
+
     if (millis() - lan_hoi >= cho) {
       TrangThai tt;
       tls_khoa();
@@ -257,6 +360,7 @@ static void task(void *) {
       if (r == 0) { moi = tt; co_moi = true; loi_lien_tiep = 0; }
       else loi_lien_tiep++;
       xSemaphoreGive(khoa);
+      if (r == 0 && tt.in_id[0] && may_in_co()) in_nhan(tt);
       // Lỗi liên tiếp thì giãn dần (tối đa 30 s) để server đang khởi động không bị dồn.
       cho = r == 0 ? HOI_MOI_MS : min<uint32_t>(HOI_MOI_MS * (1 + loi_lien_tiep), 30000);
       lan_hoi = millis();

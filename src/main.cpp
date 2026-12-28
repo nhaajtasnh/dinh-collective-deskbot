@@ -24,6 +24,7 @@
 #include "man_qr.h"
 #include "chon_wifi.h"
 #include "chup_man.h"
+#include "may_in.h"
 #include "cap_nhat.h"
 #include "esp_system.h"
 #include "esp_core_dump.h"
@@ -586,6 +587,7 @@ void setup() {
   bool bo_idle1 = disableCore1WDT();
   Serial.printf("[khoi-dong] watchdog IDLE1: %s\n", bo_idle1 ? "đã bỏ" : "không canh sẵn");
   cai_dat_doc();
+  may_in_bat_dau();               // tự in nhãn vận đơn (3.2.0): IP máy tem từ NVS
   Wire.begin(I2C_SDA, I2C_SCL, 100000);   // 100 kHz như driver cảm ứng Sitronix
 
   // In các chip I2C thấy được — để chẩn đoán qua Serial Monitor.
@@ -662,6 +664,13 @@ void loop() {
     da_hoi_cn = true;
     lan_hoi_cn = millis();
     kiem_tra_cap_nhat();
+  }
+
+  // Tự in nhãn vận đơn (3.2.0): task tiền về in xong / hỏng thì báo một dòng dưới màn chính.
+  {
+    char chu[64];
+    bool ok = false;
+    if (may_in_lay_bao(chu, sizeof chu, &ok)) gd_toast(chu, ok ? 5000 : 10000);
   }
 
   TrangThai tt;
